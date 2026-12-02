@@ -1,4 +1,20 @@
+# Resource caps. Medion also runs Immich, Jellyfin and Nextcloud, and an uncapped
+# Radius stack used up its RAM and CPU until the host stopped responding. Every
+# container gets a RAM ceiling with no extra swap (swapping is what froze the
+# host), a CPU ceiling, low CPU priority and a process cap for Chromium. All
+# containers also go into the hiring-scraper.slice cgroup, which caps the whole
+# stack together (docker/hiring-scraper.slice, see README). Override any value
+# in .env.
+x-limits: &limits
+  cgroup_parent: ${HIRING_CGROUP_PARENT:-hiring-scraper.slice}
+  cpus: ${HIRING_WORKER_CPUS:-1}
+  cpu_shares: 256
+  mem_limit: ${HIRING_WORKER_MEMORY_LIMIT:-768m}
+  memswap_limit: ${HIRING_WORKER_MEMORY_LIMIT:-768m}
+  pids_limit: 512
+
 x-bootstrap: &bootstrap
+  <<: *limits
   image: ${HIRING_APP_IMAGE:?Set HIRING_APP_IMAGE to the verified Radius app image}
   env_file: .env
   environment:
@@ -26,8 +42,14 @@ x-worker: &worker
 
 services:
   db:
+    <<: *limits
     image: ${HIRING_DB_IMAGE:?Set HIRING_DB_IMAGE to the verified Radius database image}
     restart: unless-stopped
+    cpus: ${HIRING_DB_CPUS:-1}
+    # Keep the database ahead of the workers so the API stays responsive.
+    cpu_shares: 512
+    mem_limit: ${HIRING_DB_MEMORY_LIMIT:-1g}
+    memswap_limit: ${HIRING_DB_MEMORY_LIMIT:-1g}
     env_file: .env
     volumes:
       - ./hiring_db:/var/lib/postgresql/data
@@ -51,6 +73,9 @@ services:
   app:
     <<: *runtime
     command: ["--api"]
+    cpus: ${HIRING_APP_CPUS:-1}
+    mem_limit: ${HIRING_APP_MEMORY_LIMIT:-1g}
+    memswap_limit: ${HIRING_APP_MEMORY_LIMIT:-1g}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()"]
       interval: 10s
@@ -93,6 +118,10 @@ services:
       # Serve E5 embeddings to the job analysis worker on the backend network.
       SEMANTIC_EMBEDDING_HOST: 0.0.0.0
     command: ["--worker", "semantic_search_worker"]
+    # Holds the E5 embedding model in memory.
+    cpus: ${HIRING_SEMANTIC_CPUS:-2}
+    mem_limit: ${HIRING_SEMANTIC_MEMORY_LIMIT:-2g}
+    memswap_limit: ${HIRING_SEMANTIC_MEMORY_LIMIT:-2g}
 
   job-analysis-worker:
     <<: *worker
@@ -147,9 +176,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+    cgroup_parent: ${HIRING_CGROUP_PARENT:-hiring-scraper.slice}
     cpus: 4
     cpu_shares: 256
     mem_limit: ${LLM_MEMORY_LIMIT:-4608m}
+    memswap_limit: ${LLM_MEMORY_LIMIT:-4608m}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
       interval: 30s
@@ -190,9 +221,11 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+    cgroup_parent: ${HIRING_CGROUP_PARENT:-hiring-scraper.slice}
     cpus: 4
     cpu_shares: 256
     mem_limit: ${LLM_RERANKER_MEMORY_LIMIT:-1536m}
+    memswap_limit: ${LLM_RERANKER_MEMORY_LIMIT:-1536m}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
       interval: 30s

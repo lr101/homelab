@@ -1,0 +1,20 @@
+# Shared resource cap for every Radius container (cgroup_parent in docker-compose.yml).
+# Install: sudo install -m 0644 docker/hiring-scraper.slice /etc/systemd/system/
+#          sudo systemctl daemon-reload
+# Change the values here and repeat both commands; running containers pick up the
+# new limits right away.
+[Unit]
+Description=Radius hiring scraper containers
+Before=slices.target
+
+[Slice]
+# The whole stack together. Above MemoryHigh the kernel reclaims and throttles the
+# stack; at MemoryMax it OOM-kills inside the stack, never elsewhere on the host.
+MemoryHigh=4G
+MemoryMax=5G
+MemorySwapMax=0
+# 300% = three of Medion's eight cores in total.
+CPUQuota=300%
+CPUWeight=25
+IOWeight=25
+TasksMax=4096
