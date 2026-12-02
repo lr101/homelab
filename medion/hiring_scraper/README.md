@@ -123,6 +123,47 @@ images. Run `docker compose up -d --pull never --wait db app` with the original
 project name, then verify the old database revision and the public readiness
 endpoint.
 
+## Resource limits
+
+Medion has 16 GB RAM and 8 cores, which it shares with Immich, Jellyfin and
+Nextcloud. Without limits the stack ran the host out of memory until it stopped
+responding, so every container has caps:
+
+| Service | CPUs | RAM | `.env` overrides |
+| --- | --- | --- | --- |
+| `db` | 1 (higher priority) | 1 GB | `HIRING_DB_CPUS`, `HIRING_DB_MEMORY_LIMIT` |
+| `app` | 1 | 1 GB | `HIRING_APP_CPUS`, `HIRING_APP_MEMORY_LIMIT` |
+| `semantic-search-worker` | 2 | 2 GB | `HIRING_SEMANTIC_CPUS`, `HIRING_SEMANTIC_MEMORY_LIMIT` |
+| other workers, `migrate` | 1 each | 768 MB each | `HIRING_WORKER_CPUS`, `HIRING_WORKER_MEMORY_LIMIT` |
+
+No container gets swap beyond its RAM limit, because swapping is what froze
+the host. A container that reaches its limit is OOM-killed and restarted by its
+restart policy, and the rest of the host keeps working. Everything runs at
+`cpu_shares: 256` (the database at 512), so other services get the CPU first.
+
+Together these ceilings add up to more than the stack should take, so all
+containers also go into the `hiring-scraper.slice` cgroup. That cgroup caps the
+whole stack at 5 GB RAM (throttling starts at 4 GB) and 3 cores. Install it
+once, before `docker compose up`:
+
+```sh
+sudo install -m 0644 docker/hiring-scraper.slice /etc/systemd/system/
+sudo systemctl daemon-reload
+systemctl show hiring-scraper.slice -p MemoryMax -p CPUQuotaPerSecUSec
+```
+
+If the slice is not installed, systemd still creates an empty one when the
+containers start, and only the per-container caps apply. To change the totals,
+edit the file and run both commands again; running containers pick up the
+change immediately. Check usage with `docker stats` or
+`systemd-cgtop hiring-scraper.slice`. If a worker keeps getting OOM-killed
+(`docker inspect -f '{{.State.OOMKilled}}' <container>`), raise its limit in
+`.env`.
+
+The local `llm` and `llm-reranker` models together need about 6 GB, which does
+not fit in the 5 GB slice. Before starting them, raise `MemoryHigh`/`MemoryMax`
+in the slice to about 10G/11G. That leaves little RAM for the rest of Medion.
+
 ## Job analysis models
 
 Radius Settings -> Matching model chooses who reads postings and checks the CV:
