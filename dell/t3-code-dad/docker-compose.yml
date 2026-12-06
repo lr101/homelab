@@ -1,0 +1,57 @@
+# Second, independent T3 Code server on the Dell (for Dad). It reuses the
+# ../t3-code image but shares no state, logins, tokens, or workspace with it.
+services:
+  t3-code-dad:
+    build: ../t3-code
+    container_name: t3-code-dad
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    security_opt:
+      - seccomp=../t3-code/seccomp-browser.json
+    environment:
+      - T3CODE_HOST=0.0.0.0
+      - T3CODE_PORT=8080
+      # Suppress opening the server UI on startup; agent browser tabs still work.
+      - T3CODE_NO_BROWSER=true
+      - T3CODE_SERVER_BROWSER_SANDBOX=1
+      # Keep Claude Code's config file inside the persisted directory.
+      - CLAUDE_CONFIG_DIR=/home/node/.claude
+    volumes:
+      - ./workspace:/workspace
+      - ./t3-data:/home/node/.t3
+      - ./codex-data:/home/node/.codex
+      - ./claude-data:/home/node/.claude
+      - ./mise-data:/opt/mise
+    networks:
+      - frontend
+    # Optional: GH_TOKEN and git identity for Dad's own GitHub account (see README).
+    env_file:
+      - path: .env
+        required: false
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      - traefik.http.routers.t3code-dad.rule=Host(`code-dad.dell.lr-projects.de`)
+      - traefik.http.routers.t3code-dad.entrypoints=websecure
+      - traefik.http.routers.t3code-dad.tls=true
+      - traefik.http.routers.t3code-dad.tls.certresolver=cloudflare
+      - traefik.http.routers.t3code-dad.service=t3code-dad-svc
+      # Pocket ID (group t3-code-dad) admits the browser; Traefik then signs it in to T3.
+      - traefik.http.routers.t3code-dad.middlewares=oidc-auth-t3-dad@file,t3-token-dad@file
+      - traefik.http.services.t3code-dad-svc.loadbalancer.server.port=8080
+    annotations:
+      - de.lr-projects.sso=true
+
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 512M
+
+networks:
+  frontend:
+    external: true

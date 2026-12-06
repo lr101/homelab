@@ -58,7 +58,7 @@ class EntrypointTest(unittest.TestCase):
         self.write('/usr/bin/' + name, '#!/bin/sh\n' + body + '\n', mode=0o755)
 
     def run_entrypoint(self, *args, **overrides):
-        env = {'PATH': '/usr/bin:/bin', **overrides}
+        env = {'PATH': '/usr/bin:/bin', 'GH_TOKEN': 'test-token', **overrides}
         return subprocess.run([shutil.which('chroot'), str(self.root), '/entrypoint.sh', *args],
                               env={**os.environ, **env}, capture_output=True, text=True)
 
@@ -105,6 +105,12 @@ class EntrypointTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, 'value with spaces')
         self.assertEqual(self.events(), 'gh:1000\n')
+
+    def test_starts_without_github_token(self):
+        result = self.run_entrypoint('/usr/bin/id', '-u', GH_TOKEN='', GITHUB_TOKEN='')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '1000')
+        self.assertEqual(self.events(), 'bootstrap:1000:/home/node\n')
 
     def test_postgres_start_failure_prevents_bootstrap(self):
         self.script('pg_isready', 'exit 1')
