@@ -80,7 +80,8 @@ This repository contains setup templates and configuration files for various app
 
 | Group | Name  | Domain | Ports | Backup | Update | SSO |
 | :--- | :---  | :----- | :--- | :----: | :----: | :--: |
-| **t3-code** | T3 Code | [code](https://code.dell.lr-projects.de), [*](https://*.dev.dell.lr-projects.de) | - | - | ✅ | - |
+| **t3-code** | T3 Code | [code](https://code.dell.lr-projects.de), [*](https://*.dev.dell.lr-projects.de) | - | - | ✅ | ✅ |
+| **t3-code-dad** | T3 Code Dad | [code-dad](https://code-dad.dell.lr-projects.de) | - | - | manual | ✅ |
 | **traefik** | Reverse Proxy | [traefik](https://traefik.dell.lr-projects.de) | `443, 80` | - | ✅ | ✅ |
 
 

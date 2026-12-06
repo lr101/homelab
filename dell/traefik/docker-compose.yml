@@ -14,6 +14,7 @@ services:
     - traefik.http.routers.traefik-dash.tls=true
     - traefik.http.routers.traefik-dash.tls.certresolver=cloudflare
     - traefik.http.routers.traefik-dash.service=api@internal
+    - traefik.http.routers.traefik-dash.middlewares=oidc-auth-admin@file
     - com.centurylinklabs.watchtower.enable=true
     annotations:
     - de.lr-projects.description=Reverse Proxy (with https)

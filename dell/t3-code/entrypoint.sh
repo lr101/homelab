@@ -38,6 +38,10 @@ done
 if [ -f /workspace/bootstrap-codex.sh ]; then
     /workspace/bootstrap-codex.sh
 fi
-gh auth setup-git
+# A token is optional (e.g. a second user's instance); without one, skip gh's
+# credential helper instead of failing startup.
+if [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then
+    gh auth setup-git
+fi
 
 exec "$@"

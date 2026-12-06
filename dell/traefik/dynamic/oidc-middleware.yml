@@ -1,5 +1,6 @@
 http:
   middlewares:
+    # Any signed-in Pocket ID user.
     oidc-auth:
       plugin:
         traefik-oidc-auth:
@@ -9,3 +10,49 @@ http:
             ClientId: ${CLIENT_ID}
             ClientSecret: ${CLIENT_SECRET}
           Scopes: ["openid", "profile", "email"]
+
+    # Only members of the Pocket ID group `homelab-admin` (T3 Code, Traefik dashboard).
+    # The long-lived session cookie keeps the browser signed in; the plugin renews
+    # tokens with Pocket ID's refresh token.
+    oidc-auth-admin:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 15552000  # 180 days
+          Authorization:
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["homelab-admin"]
+
+    # Only members of the Pocket ID group `t3-code-dad` (Dad's T3 Code).
+    oidc-auth-t3-dad:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 15552000  # 180 days
+          Authorization:
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["t3-code-dad"]
