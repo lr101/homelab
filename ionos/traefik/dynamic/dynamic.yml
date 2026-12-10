@@ -46,6 +46,7 @@ http:
         certResolver: cloudflare
       service: nextcloud-service
       middlewares:
+        - oidc-auth
         - nextcloud-office-headers
         - nextcloud_block_direct_login
         - nextcloud_redirectregex
@@ -58,9 +59,10 @@ http:
         certResolver: cloudflare
       service: office-service
       middlewares:
+        - oidc-auth
         - nextcloud-office-headers
     
-# sso
+    # sso
     sso:
       entryPoints: websecure
       rule: "Host(`sso.lr-projects.de`)"
@@ -101,7 +103,7 @@ http:
     jobs-service:
       loadBalancer:
         servers:
-          - url: "https://jobs.medion.lr-projects.de"
+          - url: "https://jobs.contabo.lr-projects.de"
         passHostHeader: false
       middlewares:
         - oidc-auth
