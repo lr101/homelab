@@ -1,0 +1,4 @@
+{{ define "main" }}
+{{ if eq .Section "about" }}<article><h1>{{ .Title }}</h1>{{ .Content }}</article>
+{{ else }}<section class="listing"><h1>{{ .Title }}</h1>{{ partial "rows.html" .RegularPages }}</section>{{ end }}
+{{ end }}

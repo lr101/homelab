@@ -1,0 +1,6 @@
+baseURL = "https://lr-projects.de/"
+title = "Lukas Reim"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term"]
+[markup.goldmark.parser.attribute]
+block = true

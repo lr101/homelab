@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440">
+<defs>
+<pattern id="grid" width="36" height="20" patternUnits="userSpaceOnUse"><path d="M0 10 18 0 36 10 18 20Z" fill="none" stroke="#d4e2f6"/></pattern>
+<radialGradient id="fade"><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+<mask id="mask"><ellipse cx="280" cy="220" rx="280" ry="220" fill="url(#fade)"/></mask>
+<g id="server" stroke="#142d68" stroke-width="2" stroke-linejoin="round">
+<path fill="#799df8" d="M0 0v21l72 40V40z"/><path fill="#244fed" d="M72 40v21l94-52v-21z"/>
+<path fill="#e1edff" d="M0 0 94-52l72 40-94 52z"/>
+<path d="m9 12 33 18m-33-13 33 18"/><circle cx="61" cy="44" r="3" fill="#80ffcb"/>
+<path d="m87 39 62-34" stroke="#99b7ff" stroke-dasharray="3 4" stroke-width="6"/>
+</g>
+<g id="pc" stroke="#142d68" stroke-width="2.2" stroke-linejoin="round">
+<path fill="#c4d7fa" stroke="none" d="m-4 18 98-53 93 51-98 54z"/>
+<path fill="#799df8" d="M0 0v8l90 50 89-49V1z"/>
+<path fill="#e1edff" d="m0 0 90 50 89-49-90-50z"/>
+<path fill="#769bf4" d="m15 2 72-40 50 28-72 40z"/>
+<path d="m26 8 71-40M36 14l71-40M46 20l71-40M56 26l71-40" stroke="#183d9d" stroke-dasharray="6 3" stroke-width="4"/>
+<path fill="#fff" d="m83 31 25-14 14 8-25 14z"/>
+<path fill="#183d9d" d="M0 0-12-93l5-3 89-49 12 94-5 2z"/>
+<path fill="#244fed" d="m0 0-12-93 89-49 12 93z"/>
+<path fill="#152e64" d="m5-12-10-77 77-42 10 76z"/>
+<path d="m7-83 6 2-5 8m10-4 12-7" fill="none" stroke="#80ffcb" stroke-width="3"/>
+<path d="m10-61 36-20M11-54l22-12M12-47l48-27M13-40l29-16" stroke="#91b5ff" stroke-width="3"/>
+</g>
+</defs>
+<path fill="url(#grid)" mask="url(#mask)" d="M0 0h560v440H0z"/>
+<g fill="none" stroke="#244fed" stroke-width="4" stroke-linejoin="round">
+<path d="m309 129-102 57 77 43-152 84m152-84 123 68m-123-68v69" stroke-dasharray="6 5"/>
+<circle cx="284" cy="229" r="7" fill="#80ffcb" stroke-width="3"/>
+</g>
+<use href="#server" x="226" y="106"/><use href="#server" x="226" y="80"/>
+<use href="#pc" transform="translate(61 303) scale(.87)"/>
+<use href="#pc" transform="translate(517 303) scale(-.87 .87)"/>
+<g stroke="#142d68" stroke-width="2" stroke-linejoin="round">
+<path fill="#7399fb" d="m234 310 54 30v62l-54-30z"/><path fill="#244fed" d="m288 340 51-28v62l-51 28z"/>
+<path fill="#e1edff" d="m234 310 51-28 54 30-51 28z"/>
+<path d="m243 325 1 43m10-37 1 43m10-37 1 43m10-37 1 43" stroke-width="7"/>
+<path d="m243 328 1 6m10 0 1 6m10 0 1 6m10 0 1 6" stroke="#80ffcb" stroke-width="3"/>
+</g>
+<g fill="#13244a" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">
+<text x="146" y="83">IONOS VPS</text><text x="333" y="189" fill="#244fed">WireGuard</text>
+<text x="134" y="389">ThinkPad</text><text x="446" y="389">Medion</text><text x="286" y="427">Synology</text>
+</g><path d="M195 78h22" stroke="#13244a"/>
+</svg>

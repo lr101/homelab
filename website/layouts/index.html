@@ -1,0 +1,11 @@
+{{ define "main" }}
+<section class="hero">
+<div><h1>Moin, I’m Lukas.</h1>
+<p>I’m a software developer in Germany. I run a homelab on repurposed laptops in my parents’ basement. Here’s what I build on them.</p>
+<a class="button" href="{{ "projects/2-homelab/" | relURL }}">Explore the homelab <span>↗</span></a></div>
+<a href="{{ "posts/1-homelab-networking/" | relURL }}"><img src="{{ "lab.svg" | relURL }}" width="560" height="440" alt="Follow the network from the IONOS VPS over WireGuard to the basement laptops and Synology storage"></a>
+</section>
+{{ range slice "projects" "posts" }}{{ with site.GetPage . }}
+<section class="collection"><h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+{{ partial "rows.html" (where .RegularPages "Params.featured" true) }}</section>{{ end }}{{ end }}
+{{ end }}
