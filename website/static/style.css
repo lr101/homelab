@@ -64,7 +64,7 @@ footer{gap:12px}
 .scenes{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-bottom:32px;z-index:-1}
 figure{z-index:-1}
 figure img{object-fit:cover;object-position:55% top}
-figure:after{content:"";pointer-events:none;background:linear-gradient(0deg,#001d18ed,transparent 23%),radial-gradient(ellipse 52% 32% at 20% 47%,#00281fe6,transparent)}
+figure:after{content:"";pointer-events:none;background:linear-gradient(0deg,#001d18ed,transparent 23%),radial-gradient(ellipse 49% 35% at 17% 48%,#001f19ef,#001f1988 53%,transparent)}
 .photo,.switch:checked~.art,.switch:not(:checked)~figcaption label span:last-child,.switch:checked~figcaption label span:first-child,.choice:not(:checked)+label+figure{display:none}
 .switch:checked~.photo{display:block}
 .explore,figcaption{position:absolute;bottom:32px;display:flex;align-items:center;gap:14px;font-size:16px;font-weight:550}
@@ -86,7 +86,7 @@ figcaption label{font-size:14px;text-decoration:underline;text-underline-offset:
  .identity h1{font-size:15vw}
  .identity p{font-size:clamp(16px,4.4vw,22px)}
  figure img{object-position:40% top}
- figure:after{background:linear-gradient(0deg,#001d18f5,transparent 25%),radial-gradient(ellipse 95% 28% at 25% 46%,#00281ff5,transparent)}
+ figure:after{background:linear-gradient(0deg,#001d18f5,transparent 25%),radial-gradient(ellipse 106% 30% at 25% 46%,#001f19f5,#001f19a0 55%,transparent)}
  .explore,figcaption{font-size:14px;bottom:22px;gap:4px}
  .explore span{width:36px;height:36px}
  .scenes{padding-bottom:94px}
