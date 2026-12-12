@@ -1,0 +1,27 @@
+{{ $scenes := site.Data.scenes }}
+<section class="landscape" aria-label="Introduction and photo gallery">
+  <div class="identity">
+    <h1>Lukas Reim</h1>
+    <p>Software developer based in Germany.<br>I build apps and run a homelab.</p>
+  </div>
+  <a class="explore" href="#lab"><span aria-hidden="true">↓</span> Explore</a>
+  <div class="scenes">
+    {{ range $i, $scene := $scenes }}
+      {{ $art := resources.Get .art }}
+      {{ $photo := resources.Get .photo }}
+      {{ if gt (len $scenes) 1 }}
+      <input class="choice" type="radio" name="scene" id="scene-{{ $i }}" {{ if not $i }}checked{{ end }} aria-label="{{ .title }}">
+      <label class="number" for="scene-{{ $i }}">{{ printf "%02d" (add $i 1) }}</label>
+      {{ end }}
+      <figure>
+        <input class="switch" type="checkbox" id="photo-{{ $i }}" aria-label="Show original photograph of {{ .title }}">
+        <img class="art" src="{{ $art.RelPermalink }}" alt="{{ .alt }}" {{ if not $i }}fetchpriority="high"{{ else }}loading="lazy"{{ end }}>
+        <img class="photo" src="{{ $photo.RelPermalink }}" alt="" loading="lazy">
+        <figcaption>
+          <span>{{ .title }}</span>
+          <label for="photo-{{ $i }}"><span>View photograph</span><span>View artwork</span></label>
+        </figcaption>
+      </figure>
+    {{ end }}
+  </div>
+</section>

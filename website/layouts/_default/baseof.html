@@ -8,8 +8,8 @@
 <link rel="canonical" href="{{ .Permalink }}">
 <link rel="stylesheet" href="{{ "style.css" | relURL }}">
 </head>
-<body>
-<header><a class="brand" href="{{ .Site.Home.RelPermalink }}"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#244fed" d="M1 10 18 1l17 9-17 9zM1 15l17 9 17-9v6l-17 9L1 21zM1 26l17 9 17-9v-3l-17 9-17-9z"/></svg>Lukas Reim</a>
+<body{{ if .IsHome }} class="home"{{ end }}>
+<header><a class="brand" href="{{ .Site.Home.RelPermalink }}"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M1 10 18 1l17 9-17 9zM1 15l17 9 17-9v6l-17 9L1 21zM1 26l17 9 17-9v-3l-17 9-17-9z"/></svg>{{ if .IsHome }}LR{{ else }}Lukas Reim{{ end }}</a>
 <nav>{{ range slice "projects/2-homelab" "projects" "posts" "about" }}{{ with site.GetPage . }}<a href="{{ .RelPermalink }}" {{ if eq $ . }}aria-current="page"{{ end }}>{{ .Title }}</a>{{ end }}{{ end }}</nav></header>
 <main>{{ block "main" . }}{{ end }}</main>
 <footer><span>© Lukas Reim</span><a href="mailto:info@lr-projects.de">Email</a><a href="https://github.com/lr101">GitHub ↗</a><a href="https://github.com/lr101/homelab/tree/main/website">Site source ↗</a></footer>
