@@ -14,11 +14,14 @@ services:
       - T3CODE_NO_BROWSER=true
       - T3CODE_SERVER_BROWSER_SANDBOX=1
       - GH_TOKEN=${GITHUB_SECRET}
+      # Keep Claude Code's config file inside the persisted directory.
+      - CLAUDE_CONFIG_DIR=/home/node/.claude
     volumes:
       - ./workspace:/workspace
       - ./t3-data:/home/node/.t3
       - ./codex-data:/home/node/.codex
       - ./codex-data-eli:/home/node/.codex_p
+      - ./claude-data:/home/node/.claude
       - ./mise-data:/opt/mise
       - ./skills:/home/node/.agents/skills
     networks:
@@ -33,18 +36,8 @@ services:
       - traefik.http.routers.t3code.tls=true
       - traefik.http.routers.t3code.tls.certresolver=cloudflare
       - traefik.http.routers.t3code.service=t3code-svc
-      # Pocket ID (group homelab-admin) admits the browser; Traefik then signs it in to T3.
-      - traefik.http.routers.t3code.middlewares=oidc-auth-admin@file,t3-token-owner@file
+      # No Traefik sign-in: T3 Code's own browser pairing protects this instance.
       - traefik.http.services.t3code-svc.loadbalancer.server.port=8080
-
-      # T3 mobile/desktop apps: no Pocket ID cookie, and they send their own
-      # (DPoP-bound) token, so skip both middlewares. T3 authenticates these itself.
-      - 'traefik.http.routers.t3code-app.rule=Host(`code.dell.lr-projects.de`) && (HeaderRegexp(`Authorization`, `^(DPoP|Bearer) `) || HeaderRegexp(`DPoP`, `.+`) || QueryRegexp(`wsTicket`, `.+`) || Path(`/oauth/token`) || PathPrefix(`/.well-known/`))'
-      - traefik.http.routers.t3code-app.priority=1000
-      - traefik.http.routers.t3code-app.entrypoints=websecure
-      - traefik.http.routers.t3code-app.tls=true
-      - traefik.http.routers.t3code-app.tls.certresolver=cloudflare
-      - traefik.http.routers.t3code-app.service=t3code-svc
 
       - 'traefik.http.routers.dev-worktrees.rule=Host(`*.dev.dell.lr-projects.de`)'
       - "traefik.http.routers.dev-worktrees.entrypoints=websecure"

@@ -65,10 +65,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends gh && \
     rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g \
-    t3 \
-    @openai/codex \
-    @anthropic-ai/claude-code
+# Change this to fetch the newest T3 and harnesses (the layer is cached otherwise):
+#   docker compose build --build-arg HARNESS_REFRESH=$(date +%s) t3-code
+ARG HARNESS_REFRESH=0
+RUN echo "harness refresh: ${HARNESS_REFRESH}" && npm install -g \
+    t3@latest \
+    @openai/codex@latest \
+    @anthropic-ai/claude-code@latest
 
 ENV MISE_INSTALL_PATH=/usr/local/bin/mise
 RUN curl -fsSL https://mise.run -o /tmp/mise-install.sh && \
@@ -80,9 +83,10 @@ ENV PATH="/opt/mise/shims:/usr/local/share/mise/shims:${PATH}"
 
 # System installs remain visible when Compose bind-mounts /opt/mise.
 # Match MonaServer's mise.toml while keeping the base Node for T3 itself.
+# Antigravity is not installed here: T3 installs and updates its own copy
+# (Settings → Providers → Antigravity), kept in t3-data/tools/antigravity-acp.
 RUN mkdir -p /etc/mise && \
     printf '%s\n' '[tools]' \
-        'agy = "1.5.14"' \
         'go = "1.27.1"' \
         'flutter = "3.47.4"' \
         'java = "temurin-17.0.21.1+2"' \
@@ -100,11 +104,10 @@ RUN mkdir -p /etc/mise && \
     mise install --system && \
     mise reshim --system && \
     mkdir -p /usr/local/lib/docker/cli-plugins /opt/mise && \
-    ln -s "$(mise which agy)" /usr/local/bin/agy && \
     ln -s "$(mise which docker-compose)" /usr/local/lib/docker/cli-plugins/docker-compose && \
     chown -R node:node /opt/mise "$(readlink -f "$(mise where flutter)")" && \
     setpriv --reuid=node --regid=node --init-groups env HOME=/home/node \
-        sh -c '/usr/local/bin/agy --version && flutter precache --web --android' && \
+        sh -c 'flutter precache --web --android' && \
     go clean -cache -modcache && \
     mise cache clear
 
