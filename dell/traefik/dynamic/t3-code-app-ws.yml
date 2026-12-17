@@ -1,0 +1,29 @@
+# T3 Code mobile app WebSockets on code.dell.
+#
+# For WebSocket upgrades Traefik sends `X-Forwarded-Proto: wss`, but T3 only
+# treats the request as HTTPS when the header is exactly `https`
+# (apps/server/src/requestUrl.ts). T3 then rebuilds the URL as http://…/ws,
+# which does not match the app's DPoP proof (htu https://…/ws), and rejects
+# the upgrade with 401 `request_mismatch`. Browsers use a cookie, not DPoP,
+# and are unaffected.
+#
+# This router catches only WebSocket upgrades and forwards them with the header
+# set to `https`, to the service the t3-code container defines by label.
+http:
+  middlewares:
+    t3-forwarded-proto-https:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: "https"
+
+  routers:
+    t3code-ws:
+      rule: "Host(`code.dell.lr-projects.de`) && HeaderRegexp(`Upgrade`, `(?i)^websocket$`)"
+      priority: 1000
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      middlewares:
+        - t3-forwarded-proto-https
+      service: t3code-svc@docker
