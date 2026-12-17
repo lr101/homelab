@@ -17,8 +17,8 @@ change:
 
 ```sh
 docker compose stop t3-code
-sudo mkdir -p workspace t3-data codex-data codex-data-eli mise-data
-sudo chown -R 1000:1000 workspace t3-data codex-data codex-data-eli mise-data
+sudo mkdir -p workspace t3-data codex-data codex-data-eli claude-data mise-data
+sudo chown -R 1000:1000 workspace t3-data codex-data codex-data-eli claude-data mise-data
 docker compose up -d --build t3-code
 ```
 
@@ -44,32 +44,32 @@ access (including PostgreSQL's ability to execute commands as the postgres OS
 user); the development database is not isolated from agents. Root hosts retain
 the helper's existing `runuser` behavior.
 
-## Browser sign-in without pairing
+## Browser sign-in
 
-T3 Code's own browser pairing expires 30 days after pairing and is tied to one
-browser cookie. Instead, Traefik signs browsers in:
+This instance (`code.dell`) has no Traefik sign-in: T3 Code's own browser
+pairing protects it, and each browser pairs with a pairing link from T3.
 
-1. `oidc-auth-admin` (Pocket ID) admits only members of the group
-   `homelab-admin`. Its session cookie lasts 180 days and renews itself with
-   Pocket ID's refresh token while in use.
-2. `t3-token-owner` then sends a long-lived T3 session token
+Dad's instance (`code-dad.dell`) is signed in by Traefik instead:
+
+1. `oidc-auth-t3-dad` (Pocket ID) admits only members of the group
+   `t3-code-papa`. Its session cookie lasts 180 days.
+2. `t3-token-dad` then sends a long-lived T3 session token
    (`Authorization: Bearer …`) to T3 and drops browser cookies, so a stale T3
    cookie cannot override it.
 
-The token lives in the Traefik `.env` as `T3_TOKEN_OWNER` (Dad's instance uses
-`T3_TOKEN_DAD` and the group `t3-code-dad`). If the variable is empty, Traefik
-leaves requests unchanged and T3's normal pairing applies. Anyone admitted by
-Pocket ID gets full T3 access, so keep the group membership tight. The Traefik
-dashboard shows middleware settings, including the token, and is therefore
-restricted to `homelab-admin` as well.
+The token lives in the Traefik `.env` as `T3_TOKEN_DAD`. If the variable is
+empty, Traefik leaves requests unchanged and T3's normal pairing applies.
+Anyone admitted by Pocket ID gets full T3 access, so keep the group membership
+tight. The Traefik dashboard shows middleware settings, including the token,
+so it is not served publicly.
 
-Issue or rotate a token (it appears as `traefik-proxy` in T3's connections;
-revoking it there signs every browser out until a new one is set):
+Issue or rotate Dad's token (it appears as `traefik-proxy` in T3's connections;
+revoking it there signs his browsers out until a new one is set):
 
 ```sh
-docker compose exec t3-code t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
-docker compose exec t3-code t3 auth session list
-docker compose exec t3-code t3 auth session revoke <session-id>
+docker exec t3-code-dad t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
+docker exec t3-code-dad t3 auth session list
+docker exec t3-code-dad t3 auth session revoke <session-id>
 ```
 
 Put the token in `../traefik/.env` and recreate Traefik so it reads the new

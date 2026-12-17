@@ -37,7 +37,7 @@ services:
       - traefik.http.routers.t3code-dad.tls=true
       - traefik.http.routers.t3code-dad.tls.certresolver=cloudflare
       - traefik.http.routers.t3code-dad.service=t3code-dad-svc
-      # Pocket ID (group t3-code-dad) admits the browser; Traefik then signs it in to T3.
+      # Pocket ID (group t3-code-papa) admits the browser; Traefik then signs it in to T3.
       - traefik.http.routers.t3code-dad.middlewares=oidc-auth-t3-dad@file,t3-token-dad@file
       - traefik.http.services.t3code-dad-svc.loadbalancer.server.port=8080
     annotations:
