@@ -77,13 +77,14 @@ environment: `docker compose -f ../traefik/docker-compose.yml up -d`.
 
 ## Mobile and desktop apps
 
-The T3 apps cannot pass Pocket ID and bring their own DPoP-bound token, which
-`t3-token-owner` would overwrite. The `t3code-app` router therefore sends their
-requests straight to T3 without either middleware: requests with an
-`Authorization: DPoP|Bearer …` or `DPoP` header, WebSocket upgrades with a
-`wsTicket` query parameter, `/oauth/token`, and `/.well-known/*`. T3's own
-pairing and token checks protect these routes. Browsers send none of these, so
-they still go through Pocket ID.
+The apps authenticate with a DPoP-bound token: each request carries a proof
+that names its exact URL. For WebSocket upgrades Traefik sends
+`X-Forwarded-Proto: wss`, but T3 only treats a request as HTTPS when that
+header is exactly `https`, so it rebuilt the URL as `http://…/ws` and rejected
+the app's WebSocket with 401 `request_mismatch`. The `t3code-ws` router in
+`../traefik/dynamic/t3-code-app-ws.yml` catches WebSocket upgrades for this
+host and forwards them with `X-Forwarded-Proto: https`. Browsers use a cookie
+instead of DPoP and are unaffected.
 
 `code.dell.lr-projects.de` is VPN only: the internal DNS resolves it to the
 Dell's WireGuard address, while public DNS points at IONOS, which has no route
