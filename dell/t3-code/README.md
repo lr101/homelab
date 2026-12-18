@@ -17,8 +17,8 @@ change:
 
 ```sh
 docker compose stop t3-code
-sudo mkdir -p workspace t3-data codex-data codex-data-eli mise-data
-sudo chown -R 1000:1000 workspace t3-data codex-data codex-data-eli mise-data
+sudo mkdir -p workspace t3-data codex-data codex-data-eli claude-data mise-data
+sudo chown -R 1000:1000 workspace t3-data codex-data codex-data-eli claude-data mise-data
 docker compose up -d --build t3-code
 ```
 
@@ -43,6 +43,53 @@ PostgreSQL through `sudo -n -u postgres -- psql`. The sudo rule permits only
 access (including PostgreSQL's ability to execute commands as the postgres OS
 user); the development database is not isolated from agents. Root hosts retain
 the helper's existing `runuser` behavior.
+
+## Browser sign-in
+
+This instance (`code.dell`) has no Traefik sign-in: T3 Code's own browser
+pairing protects it, and each browser pairs with a pairing link from T3.
+
+Dad's instance (`code-dad.dell`) is signed in by Traefik instead:
+
+1. `oidc-auth-t3-dad` (Pocket ID) admits only members of the group
+   `t3-code-papa`. Its session cookie lasts 180 days.
+2. `t3-token-dad` then sends a long-lived T3 session token
+   (`Authorization: Bearer …`) to T3 and drops browser cookies, so a stale T3
+   cookie cannot override it.
+
+The token lives in the Traefik `.env` as `T3_TOKEN_DAD`. If the variable is
+empty, Traefik leaves requests unchanged and T3's normal pairing applies.
+Anyone admitted by Pocket ID gets full T3 access, so keep the group membership
+tight. The Traefik dashboard shows middleware settings, including the token,
+so it is not served publicly.
+
+Issue or rotate Dad's token (it appears as `traefik-proxy` in T3's connections;
+revoking it there signs his browsers out until a new one is set):
+
+```sh
+docker exec t3-code-dad t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
+docker exec t3-code-dad t3 auth session list
+docker exec t3-code-dad t3 auth session revoke <session-id>
+```
+
+Put the token in `../traefik/.env` and recreate Traefik so it reads the new
+environment: `docker compose -f ../traefik/docker-compose.yml up -d`.
+
+## Mobile and desktop apps
+
+The apps authenticate with a DPoP-bound token: each request carries a proof
+that names its exact URL. For WebSocket upgrades Traefik sends
+`X-Forwarded-Proto: wss`, but T3 only treats a request as HTTPS when that
+header is exactly `https`, so it rebuilt the URL as `http://…/ws` and rejected
+the app's WebSocket with 401 `request_mismatch`. The `t3code-ws` router in
+`../traefik/dynamic/t3-code-app-ws.yml` catches WebSocket upgrades for this
+host and forwards them with `X-Forwarded-Proto: https`. Browsers use a cookie
+instead of DPoP and are unaffected.
+
+`code.dell.lr-projects.de` is VPN only: the internal DNS resolves it to the
+Dell's WireGuard address, while public DNS points at IONOS, which has no route
+for it. The phone must be on WireGuard and use the internal DNS. Pair the app
+with `t3 pair` (or "Pair device" in the web UI) and scan the QR code.
 
 ## Docker and host sandbox requirements
 
@@ -92,3 +139,25 @@ bash -n dell/t3-code/skills/serve-dev-worktree/scripts/prepare_monaserver_previe
 
 The startup tests use a disposable chroot and real UID changes. PostgreSQL and
 GitHub CLI are stand-ins; they do not prove a Docker build or Chrome launch.
+
+## Shared agent skills
+
+Compose mounts `./skills` at `/home/node/.agents/skills`. The folder is not
+tracked in git: agents and installers change it in place. Both Codex profiles
+use that directory. The entrypoint runs `skills/.pstack/link-harnesses.sh`
+as node to expose the same files to harnesses with separate skill directories.
+Existing entries win. Run the script again after adding skills to a running
+container, then start a fresh thread.
+
+The local skills are `install-dependencies` and `serve-dev-worktree`.
+The other 60 come from [Cursor pstack](https://github.com/cursor/plugins/tree/67f6abcbeaa4b549c30f7fd7074424b3f747dcab/harness/pstack/claude-code)
+under the MIT license in `skills/.pstack/LICENSE`. The generated Claude tree
+includes the Cursor instructions and conditional Claude guidance. Its skill
+folders sit directly in the shared mount. Documentation and agents live in
+`.pstack`, with links adjusted for that layout, unprefixed Claude commands
+and inherited agent models. Keep those adaptations when updating upstream.
+
+Invoke `poteto-help` or `poteto-mode` explicitly. Most upstream skills opt
+out of automatic invocation. If a picker hides them, ask the harness to read
+`~/.agents/skills/poteto-mode/SKILL.md` and follow it. Model selection and
+Cursor-specific tools depend on the harness.

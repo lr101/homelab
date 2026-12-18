@@ -122,3 +122,83 @@ directory, with the old app and db image references pinned to the recorded
 images. Run `docker compose up -d --pull never --wait db app` with the original
 project name, then verify the old database revision and the public readiness
 endpoint.
+
+## Resource limits
+
+Medion has 16 GB RAM and 8 cores, which it shares with Immich, Jellyfin and
+Nextcloud. Without limits the stack ran the host out of memory until it stopped
+responding, so every container has caps:
+
+| Service | CPUs | RAM | `.env` overrides |
+| --- | --- | --- | --- |
+| `db` | 1 (higher priority) | 1 GB | `HIRING_DB_CPUS`, `HIRING_DB_MEMORY_LIMIT` |
+| `app` | 1 | 1 GB | `HIRING_APP_CPUS`, `HIRING_APP_MEMORY_LIMIT` |
+| `semantic-search-worker` | 2 | 2 GB | `HIRING_SEMANTIC_CPUS`, `HIRING_SEMANTIC_MEMORY_LIMIT` |
+| other workers, `migrate` | 1 each | 768 MB each | `HIRING_WORKER_CPUS`, `HIRING_WORKER_MEMORY_LIMIT` |
+
+No container gets swap beyond its RAM limit, because swapping is what froze
+the host. A container that reaches its limit is OOM-killed and restarted by its
+restart policy, and the rest of the host keeps working. Everything runs at
+`cpu_shares: 256` (the database at 512), so other services get the CPU first.
+
+Together these ceilings add up to more than the stack should take, so all
+containers also go into the `hiring-scraper.slice` cgroup. That cgroup caps the
+whole stack at 5 GB RAM (throttling starts at 4 GB) and 3 cores. Install it
+once, before `docker compose up`:
+
+```sh
+sudo install -m 0644 docker/hiring-scraper.slice /etc/systemd/system/
+sudo systemctl daemon-reload
+systemctl show hiring-scraper.slice -p MemoryMax -p CPUQuotaPerSecUSec
+```
+
+If the slice is not installed, systemd still creates an empty one when the
+containers start, and only the per-container caps apply. To change the totals,
+edit the file and run both commands again; running containers pick up the
+change immediately. Check usage with `docker stats` or
+`systemd-cgtop hiring-scraper.slice`. If a worker keeps getting OOM-killed
+(`docker inspect -f '{{.State.OOMKilled}}' <container>`), raise its limit in
+`.env`.
+
+The local `llm` and `llm-reranker` models together need about 6 GB, which does
+not fit in the 5 GB slice. Before starting them, raise `MemoryHigh`/`MemoryMax`
+in the slice to about 10G/11G. That leaves little RAM for the rest of Medion.
+
+## Job analysis models
+
+Radius Settings -> Matching model chooses who reads postings and checks the CV:
+**GPT-6 Luna** through the connected ChatGPT subscription (default) or the **Local
+models**. There is no usage cap and no automatic fallback; with Luna selected, an
+unreachable ChatGPT pauses matching and keeps work queued. The `job-analysis-worker`
+mounts `./radius_codex` like the app (upstream `docs/local-models.md`).
+
+The local models `llm` (Qwen3.5-4B, about 4.5 GB RAM) and `llm-reranker`
+(Qwen3-Reranker-0.6B, about 1.5 GB RAM) are llama.cpp servers on CPU behind the
+`local-models` compose profile, so a plain `docker compose up -d` leaves them off.
+After switching to Luna, stop running ones to free the RAM:
+
+```sh
+docker compose stop llm llm-reranker && docker compose rm -f llm llm-reranker
+```
+
+To use them, start them first and then switch in Settings:
+
+```sh
+COMPOSE_PROFILES=local-models docker compose up -d llm llm-reranker
+```
+
+They share four cores at low CPU priority (`cpu_shares: 256`), so Immich, Jellyfin
+and Nextcloud keep precedence. Override the limits with `LLM_THREADS`,
+`LLM_MEMORY_LIMIT` and `LLM_RERANKER_MEMORY_LIMIT` in `.env`. Their first start
+downloads about 3.4 GB of pinned weights into the `llm_models` named volume (not
+part of the `./hiring_scraper` backup; it is re-downloadable).
+
+Check progress:
+
+```sh
+docker compose logs -f job-analysis-worker
+docker compose exec -T db psql -U postgres -d hiring \
+  -c 'SELECT status, count(*) FROM job_analyses GROUP BY status;' \
+  -c 'SELECT count(*) AS queued FROM job_analysis_queue;' \
+  -c 'SELECT count(*) AS evidence_queued FROM match_evidence_queue;'
+```

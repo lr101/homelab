@@ -1,7 +1,9 @@
 codex-data/**  
 codex-data-eli/**
+claude-data/**
 t3-data/**  
 workspace/**
 mise-data/**
 
 __pycache__/
+skills/**

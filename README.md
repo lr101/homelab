@@ -38,6 +38,9 @@ This repository contains setup templates and configuration files for various app
 |  | Search Snapshot Worker | - | - | configured | manual | - |
 |  | Profile Match Worker | - | - | configured | manual | - |
 |  | Semantic Search Worker | - | - | configured | manual | - |
+|  | Job Analysis Worker | - | - | configured | manual | - |
+|  | Llm | - | - | configured | manual | - |
+|  | Llm Reranker | - | - | configured | manual | - |
 |  | Application Preparation Worker | - | - | configured | manual | - |
 | **immich-app** | Immich Server | [immich](https://immich.medion.lr-projects.de) | - | configured | monitored | app (declared) |
 |  | Immich Machine Learning | - | - | configured | monitored | - |
@@ -72,6 +75,7 @@ This repository contains setup templates and configuration files for various app
 | **traefik** | Traefik | - | `443, 80` | configured | monitored | app (declared) |
 |  | Crowdsec | - | - | configured | monitored | - |
 |  | Socket Proxy | - | - | configured | manual | - |
+|  | Crowdsec Manager | [crowdsec](https://crowdsec.ionos.lr-projects.de) | - | configured | monitored | proxy |
 | **backup** | Autorestic | - | - | - | monitored | - |
 | **telegraf** | Telegraf | - | - | - | monitored | - |
 | **watchtower** | Watchtower | - | - | - | manual | - |
@@ -82,8 +86,8 @@ This repository contains setup templates and configuration files for various app
 | Group | Name  | Domain | Ports | Backup | Update | SSO |
 | :--- | :---  | :----- | :--- | :----: | :----: | :--: |
 | **t3-code** | T3 Code | [code](https://code.dell.lr-projects.de) | - | configured | monitored | proxy |
-| **traefik** | Reverse Proxy | [traefik](https://traefik.dell.lr-projects.de) | `443, 80` | configured | monitored | proxy |
-|  | Socket Proxy | - | - | configured | manual | - |
+| **t3-code-dad** | T3 Code Dad | [code-dad](https://code-dad.dell.lr-projects.de) | - | - | manual | app (declared) |
+| **traefik** | Reverse Proxy | - | `443, 80` | configured | monitored | app (declared) |
 | **backup** | Autorestic | - | - | - | monitored | - |
 
 

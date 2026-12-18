@@ -14,11 +14,14 @@ services:
       - T3CODE_NO_BROWSER=true
       - T3CODE_SERVER_BROWSER_SANDBOX=1
       - GH_TOKEN=${GITHUB_SECRET}
+      # Keep Claude Code's config file inside the persisted directory.
+      - CLAUDE_CONFIG_DIR=/home/node/.claude
     volumes:
       - ./workspace:/workspace
       - ./t3-data:/home/node/.t3
       - ./codex-data:/home/node/.codex
       - ./codex-data-eli:/home/node/.codex_p
+      - ./claude-data:/home/node/.claude
       - ./mise-data:/opt/mise
       - ./skills:/home/node/.agents/skills
     networks:
@@ -34,10 +37,10 @@ services:
       - traefik.docker.network=frontend
       - traefik.http.routers.t3code.rule=Host(`code.dell.lr-projects.de`)
       - traefik.http.routers.t3code.entrypoints=websecure
-      - traefik.http.routers.t3code.middlewares=oidc-auth@file
       - traefik.http.routers.t3code.tls=true
       - traefik.http.routers.t3code.tls.certresolver=cloudflare
       - traefik.http.routers.t3code.service=t3code-svc
+      # No Traefik sign-in: T3 Code's own browser pairing protects this instance.
       - traefik.http.services.t3code-svc.loadbalancer.server.port=8080
 
       - traefik.http.routers.dev-worktrees.rule=HostRegexp(`^.+\.dev\.dell\.lr-projects\.de$`)
@@ -50,6 +53,8 @@ services:
       - "traefik.http.services.dev-worktrees.loadbalancer.server.port=18080"
       # Watchtower
       - com.centurylinklabs.watchtower.enable=true
+    annotations:
+      - de.lr-projects.sso=true
 
     deploy:
       resources:

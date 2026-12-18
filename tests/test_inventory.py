@@ -30,5 +30,5 @@ class InventoryTests(unittest.TestCase):
 
     def test_device_inventory_reports_explicit_proxy_auth(self):
         _, services = inventory.process_device('dell')
-        dashboard = next(service for service in services if service['name'] == 'Reverse Proxy')
-        self.assertEqual(dashboard['sso'], 'proxy')
+        t3_code = next(service for service in services if service['name'] == 'T3 Code')
+        self.assertEqual(t3_code['sso'], 'proxy')
