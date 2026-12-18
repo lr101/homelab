@@ -26,7 +26,11 @@ services:
       - ./skills:/home/node/.agents/skills
     networks:
       - frontend
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
+      - path: .secrets.env
+        format: raw
     labels:
       # Traefik configuration
       - traefik.enable=true
@@ -39,7 +43,8 @@ services:
       # No Traefik sign-in: T3 Code's own browser pairing protects this instance.
       - traefik.http.services.t3code-svc.loadbalancer.server.port=8080
 
-      - 'traefik.http.routers.dev-worktrees.rule=Host(`*.dev.dell.lr-projects.de`)'
+      - traefik.http.routers.dev-worktrees.rule=HostRegexp(`^.+\.dev\.dell\.lr-projects\.de$`)
+      - traefik.http.routers.dev-worktrees.middlewares=oidc-auth@file
       - "traefik.http.routers.dev-worktrees.entrypoints=websecure"
       - "traefik.http.routers.dev-worktrees.tls=true"
       - "traefik.http.routers.dev-worktrees.tls.certresolver=cloudflare"

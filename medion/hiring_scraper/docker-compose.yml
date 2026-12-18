@@ -16,11 +16,15 @@ x-limits: &limits
 x-bootstrap: &bootstrap
   <<: *limits
   image: ${HIRING_APP_IMAGE:?Set HIRING_APP_IMAGE to the verified Radius app image}
-  env_file: .env
+  env_file:
+    - path: .env
+      required: false
+    - path: .secrets.env
+      format: raw
   environment:
     RADIUS_CODEX_STATE_DIR: /var/lib/radius/codex
   volumes:
-    - .env:/run/app-bootstrap.env:ro
+    - ./.secrets/app-bootstrap.env:/run/app-bootstrap.env:ro
     - ./radius_codex:/var/lib/radius/codex
   networks:
     - backend
@@ -50,7 +54,11 @@ services:
     cpu_shares: 512
     mem_limit: ${HIRING_DB_MEMORY_LIMIT:-1g}
     memswap_limit: ${HIRING_DB_MEMORY_LIMIT:-1g}
-    env_file: .env
+    env_file:
+    - path: .env
+      required: false
+    - path: .secrets.env
+      format: raw
     volumes:
       - ./hiring_db:/var/lib/postgresql/data
     networks:

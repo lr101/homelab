@@ -23,7 +23,7 @@ log:
 providers:
   docker:
     exposedByDefault: false
-    endpoint: "unix:///var/run/docker.sock"
+    endpoint: "tcp://socket-proxy:2375"
   file:
     directory: /etc/traefik/dynamic
     watch: true

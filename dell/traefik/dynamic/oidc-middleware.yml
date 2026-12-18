@@ -4,11 +4,11 @@ http:
     oidc-auth:
       plugin:
         traefik-oidc-auth:
-          Secret: ${SECRET_SALT}
+          Secret: {{ env "SECRET_SALT" | quote }}
           Provider:
             Url: "https://sso.lr-projects.de"
-            ClientId: ${CLIENT_ID}
-            ClientSecret: ${CLIENT_SECRET}
+            ClientId: {{ env "CLIENT_ID" | quote }}
+            ClientSecret: {{ env "CLIENT_SECRET" | quote }}
           Scopes: ["openid", "profile", "email"]
 
     # Only members of the Pocket ID group `t3-code-papa` (Dad's T3 Code), with its
@@ -16,13 +16,13 @@ http:
     oidc-auth-t3-dad:
       plugin:
         traefik-oidc-auth:
-          Secret: ${SECRET_SALT}
+          Secret: {{ env "SECRET_SALT" | quote }}
           # Own cookie name: a session from another middleware never skips this group check.
           CookieNamePrefix: TraefikOidcAuthT3Dad
           Provider:
             Url: "https://sso.lr-projects.de"
-            ClientId: ${DAD_CLIENT_ID}
-            ClientSecret: ${DAD_CLIENT_SECRET}
+            ClientId: {{ env "DAD_CLIENT_ID" | quote }}
+            ClientSecret: {{ env "DAD_CLIENT_SECRET" | quote }}
             UseClaimsFromUserInfo: "true"
           Scopes: ["openid", "profile", "email", "groups"]
           SessionCookie:
