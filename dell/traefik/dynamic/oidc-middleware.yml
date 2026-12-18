@@ -16,13 +16,13 @@ http:
     oidc-auth-t3-dad:
       plugin:
         traefik-oidc-auth:
-          Secret: ${SECRET_SALT}
+          Secret: {{ env "SECRET_SALT" | quote }}
           # Own cookie name: a session from another middleware never skips this group check.
           CookieNamePrefix: TraefikOidcAuthT3Dad
           Provider:
             Url: "https://sso.lr-projects.de"
-            ClientId: ${DAD_CLIENT_ID}
-            ClientSecret: ${DAD_CLIENT_SECRET}
+            ClientId: {{ env "DAD_CLIENT_ID" | quote }}
+            ClientSecret: {{ env "DAD_CLIENT_SECRET" | quote }}
             UseClaimsFromUserInfo: "true"
           Scopes: ["openid", "profile", "email", "groups"]
           SessionCookie:
