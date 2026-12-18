@@ -139,3 +139,25 @@ bash -n dell/t3-code/skills/serve-dev-worktree/scripts/prepare_monaserver_previe
 
 The startup tests use a disposable chroot and real UID changes. PostgreSQL and
 GitHub CLI are stand-ins; they do not prove a Docker build or Chrome launch.
+
+## Shared agent skills
+
+Compose mounts `./skills` at `/home/node/.agents/skills`. The folder is not
+tracked in git: agents and installers change it in place. Both Codex profiles
+use that directory. The entrypoint runs `skills/.pstack/link-harnesses.sh`
+as node to expose the same files to harnesses with separate skill directories.
+Existing entries win. Run the script again after adding skills to a running
+container, then start a fresh thread.
+
+The local skills are `install-dependencies` and `serve-dev-worktree`.
+The other 60 come from [Cursor pstack](https://github.com/cursor/plugins/tree/67f6abcbeaa4b549c30f7fd7074424b3f747dcab/harness/pstack/claude-code)
+under the MIT license in `skills/.pstack/LICENSE`. The generated Claude tree
+includes the Cursor instructions and conditional Claude guidance. Its skill
+folders sit directly in the shared mount. Documentation and agents live in
+`.pstack`, with links adjusted for that layout, unprefixed Claude commands
+and inherited agent models. Keep those adaptations when updating upstream.
+
+Invoke `poteto-help` or `poteto-mode` explicitly. Most upstream skills opt
+out of automatic invocation. If a picker hides them, ask the harness to read
+`~/.agents/skills/poteto-mode/SKILL.md` and follow it. Model selection and
+Cursor-specific tools depend on the harness.
