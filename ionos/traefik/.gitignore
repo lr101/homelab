@@ -1,4 +1,5 @@
 **.save
 certificates/**
 crowdsec/**
+crowdsec-manager/**
 traefik-logs/**
