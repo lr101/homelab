@@ -72,6 +72,7 @@ This repository contains setup templates and configuration files for various app
 |  | Adguard Exporter | - | - | ✅ | ✅ | - |
 | **traefik** | Traefik | - | `443, 80` | ✅ | ✅ | ✅ |
 |  | Crowdsec | - | - | ✅ | ✅ | - |
+|  | Crowdsec Manager | [crowdsec](https://crowdsec.ionos.lr-projects.de) | - | ✅ | ✅ | ✅ |
 | **telegraf** | Telegraf | - | - | - | ✅ | - |
 | **watchtower** | Watchtower | - | - | - | manual | - |
 
