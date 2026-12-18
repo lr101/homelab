@@ -21,6 +21,7 @@ services:
     - ./dynamic:/etc/traefik/dynamic
     - ./certificates:/etc/traefik/certificates
     - ./traefik-logs:/logs
+    - ./traefik-logs:/var/log/traefik:ro
     - /var/run/docker.sock:/var/run/docker.sock:ro
     deploy:
       resources:
@@ -56,6 +57,56 @@ services:
         limits:
           cpus: '0.1'
           memory: 128M
+  crowdsec-manager:
+    image: hhftechnology/crowdsec-manager:latest
+    container_name: crowdsec-manager
+    restart: unless-stopped
+    depends_on:
+    - crowdsec
+    - traefik
+    annotations:
+    - de.lr-projects.description=CrowdSec management UI and Traefik request overview
+    - de.lr-projects.sso=true
+    networks:
+    - frontend
+    labels:
+    - traefik.enable=true
+    - traefik.docker.network=frontend
+    - traefik.http.routers.crowdsec-manager.rule=Host(`crowdsec.ionos.lr-projects.de`)
+    - traefik.http.routers.crowdsec-manager.entrypoints=websecure
+    - traefik.http.routers.crowdsec-manager.tls=true
+    - traefik.http.routers.crowdsec-manager.tls.certresolver=cloudflare
+    - traefik.http.routers.crowdsec-manager.middlewares=allow-vpn-ips@file,oidc-auth@file
+    - traefik.http.services.crowdsec-manager.loadbalancer.server.port=8080
+    - com.centurylinklabs.watchtower.enable=true
+    environment:
+    - PORT=8080
+    - ENVIRONMENT=production
+    - TZ=Europe/Berlin
+    - INCLUDE_CROWDSEC=true
+    - INCLUDE_PANGOLIN=false
+    - INCLUDE_GERBIL=false
+    - CROWDSEC_CONTAINER_NAME=crowdsec
+    - TRAEFIK_CONTAINER_NAME=traefik
+    - TRAEFIK_STATIC_CONFIG=/etc/traefik/traefik.yaml
+    - TRAEFIK_ACCESS_LOG=/var/log/traefik/access.log
+    - CROWDSEC_METRICS_URL=http://127.0.0.1:6060/metrics
+    - CROWDSEC_WHITELIST_PATH=/etc/crowdsec/parsers/s02-enrich/mywhitelists.yaml
+    - ALERT_LIST_LIMIT=500
+    - DECISION_LIST_LIMIT=500
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock
+    - ./crowdsec-manager/data:/app/data
+    - ./crowdsec-manager/backups:/app/backups
+    - ./crowdsec-manager/logs:/app/logs
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 64M
 networks:
   frontend:
     external: true
