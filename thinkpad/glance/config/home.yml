@@ -76,6 +76,9 @@
               icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/crowdsec.svg
               alt-status-codes:
                 - 401
+            - title: WireGuard Portal
+              url: https://wg.ionos.lr-projects.de
+              icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/wireguard.svg
             - title: Adguard Medion
               url: https://dns.medion.lr-projects.de
               icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/adguard-home.svg

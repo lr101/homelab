@@ -15,12 +15,12 @@ Folders match physical devices, and each subfolder is one Docker Compose stack:
 ```text
 homelab/
 ├── dell/          # T3 Code, T3 Code Dad, Traefik
-├── ionos/         # AdGuard Home, Traefik + CrowdSec
+├── ionos/         # AdGuard Home, Traefik + CrowdSec, WG-Portal
 ├── medion/        # Immich, Jellyfin, Nextcloud, Pocket ID, Monitoring, AdGuard...
 ├── thinkpad/      # Home Assistant, Glance, Stick-It (monaserver), PostGIS, Traefik
 ├── synology/      # Telegraf SNMP config & ACME HTTPS notes
 ├── shared/        # Stacks deployed on multiple hosts (backup, telegraf, watchtower)
-└── scripts/       # README generator, WireGuard helper, delayed OS updates
+└── scripts/       # README generator, delayed OS updates
 ```
 
 ## Step-by-step example: Change a service and deploy it
