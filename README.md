@@ -73,6 +73,7 @@ This repository contains setup templates and configuration files for various app
 | **traefik** | Traefik | - | `443, 80` | ✅ | ✅ | ✅ |
 |  | Crowdsec | - | - | ✅ | ✅ | - |
 |  | Crowdsec Manager | [crowdsec](https://crowdsec.ionos.lr-projects.de) | - | ✅ | ✅ | ✅ |
+| **wg-portal** | Wg Portal | [wg](https://wg.ionos.lr-projects.de) | - | ✅ | manual | ✅ |
 | **telegraf** | Telegraf | - | - | - | ✅ | - |
 | **watchtower** | Watchtower | - | - | - | manual | - |
 
