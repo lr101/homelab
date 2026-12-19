@@ -111,7 +111,8 @@ snapshot_prod_wg0() {
     conf_sha="$(sha256sum /etc/wireguard/wg0.conf | awk '{print $1}')"
   fi
   if command -v wg >/dev/null 2>&1 && wg show wg0 >/dev/null 2>&1; then
-    live_sha="$(wg show wg0 dump | sha256sum | awk '{print $1}')"
+    # Hash only static config fields (ignore dynamic endpoint/handshake/rx/tx counters)
+    live_sha="$(wg show wg0 dump | awk -F'\t' 'NR==1 {print $1,$2,$3,$4} NR>1 {print $1,$2,$4,$8}' | sha256sum | awk '{print $1}')"
   fi
   printf '%s:%s' "$conf_sha" "$live_sha"
 }
