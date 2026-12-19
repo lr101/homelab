@@ -40,7 +40,7 @@ For the full, auto-generated table of every container, port, and domain, see the
 
 Acts as the public gateway because home fiber connections rarely have a reliable static IPv4 address.
 
-- **WireGuard Server**: Connects all home devices and mobile clients into `10.217.236.0/24`.
+- **WireGuard Server + WG-Portal**: Connects all home devices and mobile clients into `10.217.236.0/24`, with live peer management and Pocket ID SSO at `wg.ionos.lr-projects.de`.
 - **Traefik + CrowdSec**: Public HTTPS reverse proxy with intrusion blocking and a management UI (`crowdsec.ionos.lr-projects.de`).
 - **AdGuard Home**: Private DNS resolver (`dns.ionos.lr-projects.de`) for VPN clients and Ionos routing.
 - **Shared agents**: Telegraf (metrics) and Watchtower (container updates).
