@@ -2,21 +2,16 @@
 
 This repository contains setup templates, configuration files, and operational guides for my homelab environment. It serves as a centralized location for maintaining and versioning infrastructure-as-code configurations.
 
-## Guides
+## Start here
 
-Start with the [Documentation Index](./docs/README.md) or jump straight to a topic:
+New to the homelab? Follow the **[Getting Started Guide](./docs/getting-started.md)**—it takes you step by step through:
 
-- [Devices and architecture](./docs/devices.md) — Hardware roles, capabilities, and where every app runs
-- [Connecting to devices](./docs/connecting.md) — Browser access (Cockpit & DSM), SSH keys, and `~/.ssh/config` shortcuts
-- [VPN (WireGuard)](./docs/vpn.md) — Private network setup and fiber MTU lessons learned
-- [DNS (AdGuard Home)](./docs/dns.md) — Split-horizon DNS, ad-blocking, and Docker DNS tips
-- [Making changes (Git & deploy)](./docs/making-changes.md) — Editing configs, pulling changes, and deploying with Docker Compose
-- [Secret management](./docs/secrets.md) — Keeping `.env` files, keys, and tokens safely out of Git
-- [Backup strategy](./docs/backups.md) — Nightly encrypted 3-2-1 backups with Autorestic and restoring snapshots
-- [Monitoring](./docs/monitoring.md) — Glance, Uptime Kuma, Grafana, InfluxDB, Prometheus, and NAS health
-- [SSO (Pocket ID)](./docs/sso.md) — Passkey login, OIDC integration, and group-based access
-- [Reverse proxy, HTTPS & security](./docs/reverse-proxy-and-security.md) — Traefik, Cloudflare DNS-01 certificates, and CrowdSec
-- [Updates & everyday operations](./docs/updates-and-operations.md) — Watchtower, delayed OS upgrades, Cockpit, and troubleshooting
+1. **Connecting to the VPN** so private apps are reachable ([VPN guide](./docs/vpn.md))
+2. **Setting up your Passkey** to sign in once everywhere ([SSO guide](./docs/sso.md))
+3. **Logging into servers** via browser (Cockpit/DSM) or SSH ([Connecting guide](./docs/connecting.md))
+4. **Making changes & recovering safely** with Git, Docker Compose, and backups ([Making changes](./docs/making-changes.md))
+
+See the full **[Documentation Index](./docs/README.md)** for task shortcuts and reference guides (devices, AdGuard DNS, secrets, backups, monitoring, Traefik/CrowdSec, and troubleshooting).
 
 ## Applications
 
