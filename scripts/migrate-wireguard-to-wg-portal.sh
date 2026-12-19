@@ -813,25 +813,48 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: a
     exit 1
   fi
 
-  # Detect Traefik's 'frontend' Docker network subnet before auditing UFW rules
+  # Detect Traefik's 'frontend' Docker network subnet and all local Docker bridge subnets
   FRONTEND_SUBNET="$(docker network inspect frontend -f '{{(index .IPAM.Config 0).Subnet}}' 2>/dev/null || true)"
+  DOCKER_SUBNETS="$(docker network ls -q 2>/dev/null | xargs -r docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' 2>/dev/null || true)"
+  DOCKER_SUBNETS="${DOCKER_SUBNETS} ${FRONTEND_SUBNET} 172.17.0.0/16 10.217.236.0/24"
 
   # Audit ALL UFW ALLOW IN rules (IPv4 & IPv6, ranges, interface-specific, destination-IP, app profiles)
-  # Fail closed on any unrecognized To target (e.g. destination IP without port or named app profile)
-  python3 - "$UFW_VERBOSE" "$FRONTEND_SUBNET" <<'PYEOF'
+  # Fail closed on any unrecognized To target (e.g. destination IP without port or unexpanded app profile)
+  python3 - "$UFW_VERBOSE" "$DOCKER_SUBNETS" <<'PYEOF'
 import ipaddress
 import re
 import sys
 
-ufw_out, frontend_subnet = sys.argv[1:3]
+ufw_out, safe_subnets_raw = sys.argv[1:3]
+safe_nets = []
+for tok in safe_subnets_raw.split():
+    try:
+        safe_nets.append(ipaddress.ip_network(tok.strip(), strict=False))
+    except ValueError:
+        pass
+
 in_rules = False
 bad_rules = []
 
+def is_safe_internal_iface(iface: str) -> bool:
+    return bool(re.fullmatch(r"(lo|docker0|br-[a-z0-9]+|wg[a-z0-9_.-]*)", iface))
+
 def rule_may_expose_portal_ports(to_field: str) -> bool:
     t = to_field.strip().lower()
-    # Strip trailing (v6) and interface qualifier ("on eth0")
+    # Check and strip interface qualifier ("on docker0", "on eth0", etc.)
+    m_if = re.search(r"\s+on\s+(\S+)$", t)
+    if m_if:
+        if is_safe_internal_iface(m_if.group(1)):
+            return False
+        t = t[:m_if.start()].strip()
+    # Strip trailing (v6)
     t = re.sub(r"\s+\(v6\)$", "", t).strip()
-    t = re.sub(r"\s+on\s+\S+$", "", t).strip()
+    # Strip UFW's expanded application profile annotation ONLY when preceded by an explicit port spec
+    # e.g. "51820/udp (wireguard)" -> "51820/udp", "80,443/tcp (Nginx Full)" -> "80,443/tcp"
+    m_app = re.fullmatch(r"([0-9,:]+(?:/(?:tcp|udp|any))?)\s+\([^()]+\)", t)
+    if m_app:
+        t = m_app.group(1).strip()
+
     # Strip optional leading destination IP/CIDR when followed by a port spec (e.g. "203.0.113.10 8888/tcp")
     tokens = t.split()
     if len(tokens) >= 2:
@@ -852,7 +875,7 @@ def rule_may_expose_portal_ports(to_field: str) -> bool:
         return True
 
     # Must be strictly explicit port(s) or port range(s) (e.g. "22/tcp", "80,443/tcp", "8000:9000/tcp");
-    # fail closed on named application profiles or unknown syntax!
+    # fail closed on unexpanded named application profiles or unknown syntax!
     m = re.fullmatch(r"([0-9,:]+)(?:/(tcp|udp|any))?", t)
     if not m:
         return True
@@ -883,9 +906,8 @@ def source_is_safe(from_field: str) -> bool:
         net = ipaddress.ip_network(f, strict=False)
         if net.is_loopback:
             return True
-        if frontend_subnet:
-            fe = ipaddress.ip_network(frontend_subnet, strict=False)
-            if net.version == fe.version and net.subnet_of(fe):
+        for safe_net in safe_nets:
+            if net.version == safe_net.version and net.subnet_of(safe_net):
                 return True
     except ValueError:
         return False
