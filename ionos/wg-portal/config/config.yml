@@ -1,0 +1,73 @@
+core:
+  admin_user: "${WG_PORTAL_ADMIN_USER}"
+  admin_password: "${WG_PORTAL_ADMIN_PASSWORD}"
+  admin_api_token: "${WG_PORTAL_ADMIN_API_TOKEN}"
+  disable_admin_user: false
+  editable_keys: true
+  create_default_peer_on_login: false
+  create_default_peer_on_user_creation: false
+  create_default_peer_on_interface_creation: false
+  re_enable_peer_after_user_enable: true
+  delete_peer_after_user_deleted: false
+  self_provisioning_allowed: false
+  import_existing: true
+  restore_state: false
+
+backend:
+  default: local
+  rekey_timeout_interval: 125s
+
+advanced:
+  log_level: info
+  log_pretty: false
+  log_json: false
+  start_listen_port: 51820
+  start_cidr_v4: 10.217.236.0/24
+  use_ip_v6: false
+  config_storage_path: /etc/wireguard
+  expiry_check_interval: 15m
+  api_admin_only: true
+
+database:
+  type: sqlite
+  dsn: /app/data/sqlite.db
+  encryption_passphrase: "${WG_PORTAL_DB_ENCRYPTION_PASSPHRASE}"
+
+statistics:
+  use_ping_checks: true
+  ping_check_workers: 10
+  ping_check_interval: 1m
+  data_collection_interval: 1m
+  collect_interface_data: true
+  collect_peer_data: true
+  collect_audit_data: true
+  listening_address: "127.0.0.1:8787"
+
+web:
+  listening_address: ":8888"
+  external_url: "https://wg.ionos.lr-projects.de"
+  site_company_name: "Homelab VPN"
+  site_title: "WireGuard Portal"
+  session_identifier: wg_session
+
+auth:
+  oidc:
+    - provider_name: pocket-id
+      display_name: "Sign in with Pocket ID"
+      base_url: "${WG_PORTAL_OIDC_BASE_URL}"
+      client_id: "${WG_PORTAL_OIDC_CLIENT_ID}"
+      client_secret: "${WG_PORTAL_OIDC_CLIENT_SECRET}"
+      extra_scopes:
+        - profile
+        - email
+        - groups
+      field_map:
+        user_identifier: preferred_username
+        email: email
+        firstname: given_name
+        lastname: family_name
+        user_groups: groups
+      admin_mapping:
+        admin_group_regex: "${WG_PORTAL_OIDC_ADMIN_GROUP_REGEX}"
+      registration_enabled: true
+      log_user_info: false

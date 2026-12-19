@@ -1,0 +1,31 @@
+services:
+  wg-portal:
+    image: wgportal/wg-portal:v2.3.1
+    container_name: wg-portal
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    env_file: .env
+    environment:
+      - TZ=Europe/Berlin
+      - WG_PORTAL_CONFIG=/app/config/config.yml
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data
+      - ./data/wg-staged:/etc/wireguard
+    annotations:
+      - de.lr-projects.description=WireGuard VPN management portal
+      - de.lr-projects.sso=true
+    labels:
+      - traefik.enable=false
+      - traefik.http.routers.wg-portal.rule=Host(`wg.ionos.lr-projects.de`)
+      - com.centurylinklabs.watchtower.enable=false
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 64M

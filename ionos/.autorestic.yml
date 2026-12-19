@@ -51,6 +51,26 @@ locations:
     - local
     - nas
     forget: prune
+  wg-portal:
+    from:
+    - ./wg-portal
+    monitors:
+    - stats
+    to:
+    - local
+    - nas
+    forget: prune
+    hooks:
+      before:
+      - python3 /hooks/sqlite-hook.py ./wg-portal/data/sqlite.db ./wg-portal/data/sqlite.db.snapshot
+    options:
+      backup:
+        exclude:
+        - '*/data/sqlite.db'
+        - '*/data/sqlite.db-wal'
+        - '*/data/sqlite.db-shm'
+        - '*/data/sqlite.db-journal'
+        - '*/data/wg-staged/*'
 monitors:
   stats:
     type: influx

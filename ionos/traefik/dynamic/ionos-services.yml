@@ -40,6 +40,15 @@ http:
         - allow-vpn-ips
         - oidc-auth
 
+    wg-portal:
+      entryPoints: websecure
+      rule: "Host(`wg.ionos.lr-projects.de`)"
+      tls:
+        certResolver: cloudflare
+      service: wg-portal-scv
+      middlewares:
+        - allow-vpn-ips
+
   services:
     adguard-scv:
       loadBalancer:
@@ -57,6 +66,11 @@ http:
         serversTransport: cockpit-transport
         servers:
           - url: "https://host.docker.internal:9090"
+
+    wg-portal-scv:
+      loadBalancer:
+        servers:
+          - url: "http://host.docker.internal:8888"
 
 
   serversTransports:
