@@ -95,7 +95,7 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 | :--- | :---  | :----- | :--- | :----: | :----: | :--: |
 | **t3-code** | T3 Code | [code](https://code.dell.lr-projects.de), [*](https://*.dev.dell.lr-projects.de) | - | - | ✅ | ✅ |
 | **t3-code-dad** | T3 Code Dad | [code-dad](https://code-dad.dell.lr-projects.de) | - | - | manual | ✅ |
-| **traefik** | Reverse Proxy | - | `443, 80` | - | ✅ | ✅ |
+| **traefik** | Reverse Proxy | [traefik](https://traefik.dell.lr-projects.de) | `443, 80` | - | ✅ | ✅ |
 
 
 
