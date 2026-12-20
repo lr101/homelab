@@ -11,6 +11,22 @@ http:
             ClientSecret: ${CLIENT_SECRET}
           Scopes: ["openid", "profile", "email"]
 
+    oidc-auth-admin:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthAdmin
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          Authorization:
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["homelab-admin"]
+
     # Only members of the Pocket ID group `t3-code-papa` (Dad's T3 Code), with its
     # own Pocket ID client (DAD_CLIENT_ID / DAD_CLIENT_SECRET in .env).
     oidc-auth-t3-dad:
