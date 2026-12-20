@@ -61,7 +61,7 @@ The token lives in the Traefik `.env` as `T3_TOKEN_DAD`. If the variable is
 empty, Traefik leaves requests unchanged and T3's normal pairing applies.
 Anyone admitted by Pocket ID gets full T3 access, so keep the group membership
 tight. The Traefik dashboard shows middleware settings, including the token,
-so it is not served publicly.
+so its dashboard and API are restricted to the Pocket ID group `homelab-admin`.
 
 Issue or rotate Dad's token (it appears as `traefik-proxy` in T3's connections;
 revoking it there signs his browsers out until a new one is set):

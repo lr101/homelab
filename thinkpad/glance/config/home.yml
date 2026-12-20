@@ -52,6 +52,9 @@
             - title: Nextcloud
               url: https://nextcloud.lr-projects.de
               icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/nextcloud.svg
+              alt-status-codes:
+                - 401
+                - 403
             - title: Pocket ID
               url: https://sso.lr-projects.de
               icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/pocket-id-light.svg
