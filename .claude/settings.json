@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/*.env)",
+      "Read(**/.env.new)",
+      "Read(**/.autorestic.yml.old)",
+      "Read(**/secrets.yaml)",
+      "Read(**/cloudflare-acme.json)",
+      "Read(**/acme.json)",
+      "Read(**/firebase-token.json)",
+      "Read(~/.ssh/**)",
+      "Edit(**/.env)",
+      "Edit(**/*.env)",
+      "Bash(cat *.env)",
+      "Bash(cat */.env)",
+      "Bash(docker compose config*)",
+      "Bash(docker-compose config*)",
+      "Bash(sudo docker compose config*)",
+      "Bash(docker inspect*)",
+      "Bash(sudo docker inspect*)",
+      "Bash(docker container inspect*)",
+      "Bash(docker exec * env)",
+      "Bash(docker exec * printenv*)",
+      "Bash(printenv*)",
+      "Bash(env)"
+    ]
+  }
+}

@@ -31,11 +31,21 @@ The root [`.gitignore`](../.gitignore) blocks secret and backup files across the
 - **Check `git status` before committing:** Never force-add (`git add -f`) a `.env`, `.key`, or `.json` token file.
 - **Keep backup encryption passwords outside the homelab:** Autorestic backs up your `.env` files to the NAS in encrypted form. If a server dies completely, you need the `AUTORESTIC_*_RESTIC_PASSWORD` stored safely in a password manager (like Bitwarden/KeePass) to decrypt your backups!
 
+## Keeping AI agents away from secrets
+
+Coding agents (Claude Code, Codex) run in this checkout on the servers, right next to the real `.env` files. Three guardrails keep them from reading secrets by accident:
+
+- **[`.claude/settings.json`](../.claude/settings.json)** denies Claude Code's file tools access to `.env`, `*.env`, `secrets.yaml`, ACME/token files and `~/.ssh`. It also blocks shell commands that print resolved secrets, such as `docker compose config`, `docker inspect` and `printenv`. The rules are committed, so every checkout picks them up.
+- **[`AGENTS.md`](../AGENTS.md)** (pulled into `CLAUDE.md`) tells every agent, including Codex, which cannot enforce per-file rules, not to read or print secrets. It also lists safe alternatives (`docker compose config --quiet`, `docker compose ps`, `docker logs`).
+- **`.env.example`** files next to each service list the variable names with empty placeholders. Agents read these instead of the real `.env`. Add new variables there whenever a compose file gains a `${VAR}`.
+
+These are guardrails against accidents, not a security boundary. The Bash deny patterns are best-effort, and any process running as the deploying user, especially one in the `docker` group, can still read everything. For a hard boundary, run agents as a separate user that is not in the `docker` group and cannot read the `.env` files.
+
 ## Example 1: Setting up a `.env` file for a service
 
 Look at [`medion/logging/docker-compose.yml`](../medion/logging/docker-compose.yml). It references `${DOCKER_INFLUXDB_INIT_PASSWORD}` and `${GF_SECURITY_ADMIN_PASSWORD}` without storing the actual passwords in Git.
 
-On Medion, create `medion/logging/.env`:
+On Medion, copy the template and fill it in: `cp .env.example .env`. The result looks like `medion/logging/.env`:
 
 ```dotenv
 DOCKER_INFLUXDB_INIT_PASSWORD=replace-with-strong-password
