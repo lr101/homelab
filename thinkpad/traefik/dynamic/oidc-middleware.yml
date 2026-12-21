@@ -9,3 +9,9 @@ http:
             ClientId: ${CLIENT_ID}
             ClientSecret: ${CLIENT_SECRET}
           Scopes: ["openid", "profile", "email"]
+
+    allow-vpn-ips:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
+          - "10.217.236.0/24"
