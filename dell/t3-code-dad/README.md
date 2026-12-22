@@ -21,8 +21,9 @@ Traefik obtains the certificate through the existing `cloudflare` resolver.
 On the Docker host, from this directory:
 
 ```sh
-mkdir -p workspace t3-data codex-data claude-data mise-data
+mkdir -p workspace t3-data codex-data claude-data/skills mise-data
 sudo chown -R 1000:1000 workspace t3-data codex-data claude-data mise-data
+[ -e apps.env ] || (umask 077; echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > apps.env)
 docker compose up -d --build
 docker compose exec t3-code-dad t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
 ```
@@ -32,6 +33,10 @@ Traefik (`docker compose -f ../traefik/docker-compose.yml up -d`). Then Dad
 opens the URL, signs in with Pocket ID, and signs in to Codex or Claude in that
 instance with his own account. Those logins persist in
 `codex-data` and `claude-data`.
+
+The stack also contains the containers for the apps Dad puts online. They need
+the Pocket ID group and Traefik networks from
+[`../family-apps/README.md`](../family-apps/README.md) first.
 
 ## Optional: GitHub and git identity
 

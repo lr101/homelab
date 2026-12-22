@@ -3,3 +3,6 @@ t3-data/**
 codex-data/**
 claude-data/**
 mise-data/**
+apps.env
+apps-data/**
+postgres-data/**

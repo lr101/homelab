@@ -1,0 +1,33 @@
+# Addresses of the apps that Dad and Maxim put online (see dell/family-apps/README.md). Pocket ID groups are checked here,
+# outside the containers their agents control.
+http:
+  routers:
+    apps-papa:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.papa\\.dell\\.lr-projects\\.de$`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-apps-papa]
+      service: apps-papa
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.papa.dell.lr-projects.de"
+
+    apps-bruder:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.bruder\\.dell\\.lr-projects\\.de$`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-apps-bruder]
+      service: apps-bruder
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.bruder.dell.lr-projects.de"
+
+  services:
+    apps-papa:
+      loadBalancer:
+        servers:
+          - url: "http://t3-code-dad-apps:8080"
+    apps-bruder:
+      loadBalancer:
+        servers:
+          - url: "http://t3-code-maxim-apps:8080"

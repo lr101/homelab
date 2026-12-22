@@ -31,7 +31,8 @@ services:
     - "host.docker.internal:host-gateway"
     networks:
     - frontend
-    - dokploy-edge
+    - apps-papa
+    - apps-bruder
     deploy:
       resources:
         limits:
@@ -43,6 +44,8 @@ services:
 networks:
   frontend:
     external: true
-  # The way to Dokploy (../dokploy). Keep other containers out of it: they would skip the Pocket ID check.
-  dokploy-edge:
-    name: dokploy-edge
+  # The ways to Dad's and Maxim's apps (../family-apps). Keep other containers out: they would skip the Pocket ID check.
+  apps-papa:
+    name: apps-papa
+  apps-bruder:
+    name: apps-bruder
