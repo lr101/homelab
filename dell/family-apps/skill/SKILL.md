@@ -5,7 +5,8 @@ description: Put an app or website online at its own permanent address, with an 
 
 # Put apps online
 
-Apps run in a separate container, next to a PostgreSQL server. You reach them only through this command:
+Apps run in a separate container, next to a PostgreSQL server. You reach them only through the MCP tools of `family-apps`
+(`deploy_app`, `list_apps`, `open_page`, ...) if you have them, or else through this command. Both do the same:
 
 ```sh
 A="python3 $HOME/.agents/skills/deploy-app/scripts/apps.py"
@@ -15,6 +16,7 @@ $A status NAME          # link, versions, backups, names of settings
 $A logs NAME
 $A fetch NAME /path     # load a page without the sign-in
 $A rollback NAME        # previous version; does not change data
+$A restart NAME
 ```
 
 Most users are not developers. Do the technical work yourself, speak their language, and answer with the link instead of
@@ -25,7 +27,8 @@ build details.
 1. **Run `$A list` first.** Use a new name for a new app. Never pass `--update`, `delete`, `restore` or `sql --write`
    unless the user clearly asked for exactly that app to be replaced or its data changed. Say first what will be lost.
 2. **Work on the source folder, then deploy.** Keep one folder per app in `/workspace` and do not delete it: the server
-   does not give the source back. There is no way to edit a running app, and none is needed.
+   does not give the source back. There is no way to edit a running app, and none is needed. The file `.deploy-app.json`
+   ties the folder to its app: keep it. To build a variant from a copy of the folder, deploy the copy with a new `--name`.
 3. **Test locally before you deploy.** Start the app with `PORT` and `DATA_DIR` set and open it. Use the PostgreSQL in
    your own container (`127.0.0.1`) for development, never the live data.
 4. **Read the result.** `deploy` starts the new version next to the old one and switches only if it answers. If it fails,
@@ -46,6 +49,7 @@ build details.
 | `index.html` only | Served as it is. Use `--spa` if unknown paths should load `index.html` |
 
 - Listen on the port in `PORT`. It changes on every start.
+- Answer `/` without an error and without changing data: every start is checked there. Use `--health /path` if `/` cannot.
 - Store everything that must last in `DATA_DIR` (files, SQLite) or PostgreSQL. The app's own folder is read-only and
   replaced on every deploy.
 - Create missing tables at startup, so the first deploy works on an empty database.

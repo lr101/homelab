@@ -84,13 +84,14 @@ function run(command, args, { log, input, seconds = 600, env = {}, ...options } 
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
     const timer = setTimeout(() => {
-      output += `\nStopped after ${seconds} seconds.`;
+      collect(`\nStopped after ${seconds} seconds.\n`);
       killGroup(child.pid, 'SIGKILL');
     }, seconds * 1000);
     child.on('error', error => { clearTimeout(timer); reject(error); });
     child.on('close', code => {
       clearTimeout(timer);
       if (code === 0) resolve(output);
+      else if (log) reject(new UserError(`${path.basename(command)} failed, see above.`));
       else reject(new UserError(`${path.basename(command)} failed:\n${output.trim().split('\n').slice(-40).join('\n')}`));
     });
     if (input !== undefined) child.stdin.on('error', () => {}).end(input);
@@ -326,7 +327,7 @@ async function build(name, app, log) {
   const has = file => fs.existsSync(path.join(dir, file));
   const step = async (command, ...args) => {
     log(`$ ${command} ${args.join(' ')}\n`);
-    await run(command, args, { cwd: dir, log, seconds: BUILD_SECONDS, env: appEnv(name, app), ...runAs(app.uid) });
+    await run(command, args, { cwd: dir, log, seconds: BUILD_SECONDS, env: { npm_config_update_notifier: 'false', ...appEnv(name, app) }, ...runAs(app.uid) });
   };
   app.root = '.';
   let start = app.startOption;

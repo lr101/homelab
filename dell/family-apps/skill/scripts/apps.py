@@ -88,7 +88,7 @@ def pack(folder, target):
                 archive.add(path, str(path.relative_to(folder)), recursive=False)
     if not count:
         fail(f"{folder} has no files to upload")
-    print(f"Uploading {count} files ({total / 1e6:.1f} MB)")
+    print(f"Uploading {count} files ({total / 1e6:.1f} MB)", flush=True)
 
 
 def settings(pairs, file=None):
@@ -115,6 +115,9 @@ def deploy(args):
     name = args.name or known.get("name")
     if not name:
         fail("pass --name: it becomes the address")
+    if known.get("name") == name and known.get("folder", str(folder)) != str(folder) and not args.update:
+        fail(f"this folder is a copy of {known['folder']}, which is online as {name}. For a separate app, pass a new "
+             "--name. If the folder was moved, or should replace that app, pass --update")
     # A new name from the same folder is a new app.
     app_id = known["id"] if known.get("name") == name else str(uuid.uuid4())
     options = {"id": app_id}
@@ -135,7 +138,7 @@ def deploy(args):
         archive.seek(0)
         change(f"/apps/{name}/deploy", archive, {
             "Content-Length": str(size), "X-Options": base64.b64encode(json.dumps(options).encode()).decode()})
-    marker.write_text(json.dumps({"name": name, "id": app_id}) + "\n")
+    marker.write_text(json.dumps({"name": name, "id": app_id, "folder": str(folder)}) + "\n")
     print(f"Online: {get(f'/apps/{name}')['url']}")
 
 
@@ -202,10 +205,10 @@ def main():
     sub = command("fetch", fetch, "load a page of the app without the sign-in")
     sub.add_argument("path", nargs="?", default="/")
     sub.add_argument("--bytes", type=int, default=3000)
-    for name, text in {"start": "switch on, or restart", "stop": "switch off; data is kept",
+    for name, text in {"start": "switch on", "restart": "stop and start again", "stop": "switch off; data is kept",
                        "rollback": "go back to the previous version; data is not changed",
                        "backup": "back up the data now"}.items():
-        command(name, lambda a, n=name: (change(f"/apps/{a.name}/{n}"), print("Done")), text)
+        command(name, lambda a, n=name: (change(f"/apps/{a.name}/{'start' if n == 'restart' else n}"), print("Done")), text)
     sub = command("restore", lambda a: (change(f"/apps/{a.name}/restore", {"id": a.backup}), print("Done")),
                   "replace the data with a backup listed by status")
     sub.add_argument("backup")

@@ -30,7 +30,7 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 | File | Purpose |
 | :--- | :--- |
 | `Dockerfile`, `server.mjs` | The apps container: builds, starts and checks apps, and sets up Caddy in front of them |
-| `skill/` | Instructions and command for the agents, mounted read-only into the T3 containers |
+| `skill/` | Instructions, command and MCP server for the agents, mounted read-only into the T3 containers |
 | `tests/` | End-to-end tests without Docker |
 
 ## Setup
@@ -59,6 +59,16 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
    In `../t3-code`, also run `sudo install -d -o 1000 -g 1000 skills/deploy-app` before the last line.
 4. **Try it:** tell the agent in that T3 "Make a small page that says hello and put it online". Open the link in a private
    window. An account outside the group must be refused.
+
+## MCP server (optional)
+
+The skill is enough. The MCP server offers the same commands as tools, which also shows which of them change data. Ask
+the agent once in each T3:
+
+> Add an MCP server called family-apps to T3 Code. Command: `python3`, argument:
+> `/home/node/.agents/skills/deploy-app/scripts/mcp_server.py`
+
+It works in new threads. It runs in the T3 container because it reads the app's folder there.
 
 ## Good to know
 
