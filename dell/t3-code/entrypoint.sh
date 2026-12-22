@@ -47,4 +47,15 @@ if [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then
     gh auth setup-git
 fi
 
+# Give Claude and both Codex profiles the tools of the apps container (../family-apps). Other settings stay as they are,
+# and a failure here never keeps T3 from starting. Codex hides APPS_URL from MCP servers unless it is passed on.
+if [ -n "${APPS_URL:-}" ]; then
+    apps_mcp="$HOME/.agents/skills/deploy-app/scripts/mcp_server.py"
+    timeout 20 claude mcp add --scope user family-apps -e "APPS_URL=$APPS_URL" -- python3 "$apps_mcp" >/dev/null 2>&1 || true
+    for profile in "$HOME/.codex" "$HOME/.codex_p"; do
+        CODEX_HOME="$profile" timeout 20 codex mcp add family-apps --env "APPS_URL=$APPS_URL" -- python3 "$apps_mcp" \
+            >/dev/null 2>&1 || echo "Could not add the family-apps MCP server to $profile" >&2
+    done
+fi
+
 exec "$@"

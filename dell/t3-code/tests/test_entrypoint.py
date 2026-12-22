@@ -58,7 +58,7 @@ class EntrypointTest(unittest.TestCase):
         self.write('/usr/bin/' + name, '#!/bin/sh\n' + body + '\n', mode=0o755)
 
     def run_entrypoint(self, *args, **overrides):
-        env = {'PATH': '/usr/bin:/bin', 'GH_TOKEN': 'test-token', **overrides}
+        env = {'PATH': '/usr/bin:/bin', 'GH_TOKEN': 'test-token', 'APPS_URL': '', **overrides}
         return subprocess.run([shutil.which('chroot'), str(self.root), '/entrypoint.sh', *args],
                               env={**os.environ, **env}, capture_output=True, text=True)
 
@@ -111,6 +111,18 @@ class EntrypointTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), '1000')
         self.assertEqual(self.events(), 'bootstrap:1000:/home/node\n')
+
+    def test_registers_apps_tools_without_blocking_startup(self):
+        self.script('timeout', 'shift; exec "$@"')
+        self.script('claude', 'echo "claude:$(id -u):$*" >> /events; exit 1')
+        self.script('codex', 'echo "codex:$CODEX_HOME:$*" >> /events; exit 1')
+        result = self.run_entrypoint('/usr/bin/id', '-u', APPS_URL='http://apps:9000')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '1000')
+        server = '-- python3 /home/node/.agents/skills/deploy-app/scripts/mcp_server.py'
+        self.assertIn(f'claude:1000:mcp add --scope user family-apps -e APPS_URL=http://apps:9000 {server}\n', self.events())
+        for profile in ('.codex', '.codex_p'):
+            self.assertIn(f'codex:/home/node/{profile}:mcp add family-apps --env APPS_URL=http://apps:9000 {server}\n', self.events())
 
     def test_postgres_start_failure_prevents_bootstrap(self):
         self.script('pg_isready', 'exit 1')

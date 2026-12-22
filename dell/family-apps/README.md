@@ -60,15 +60,11 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 4. **Try it:** tell the agent in that T3 "Make a small page that says hello and put it online". Open the link in a private
    window. An account outside the group must be refused.
 
-## MCP server (optional)
+## MCP server
 
-The skill is enough. The MCP server offers the same commands as tools, which also shows which of them change data. Ask
-the agent once in each T3:
-
-> Add an MCP server called family-apps to T3 Code. Command: `python3`, argument:
-> `/home/node/.agents/skills/deploy-app/scripts/mcp_server.py`
-
-It works in new threads. It runs in the T3 container because it reads the app's folder there.
+The skill's commands are also available as MCP tools, which show agents which of them change data. Each T3 container adds
+the server `family-apps` to Claude Code and Codex when it starts (`../t3-code/entrypoint.sh`). It appears in new threads.
+It runs in the T3 container because it reads the app's folder there.
 
 ## Good to know
 
