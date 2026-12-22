@@ -1,0 +1,39 @@
+services:
+  kassensturz:
+    image: ghcr.io/lr101-coding-bot/kassensturz:latest
+    container_name: kassensturz
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # Traefik signs people in. Never publish a port or remove the middleware: the app itself lets everyone in.
+      AUTH: proxy
+    volumes:
+      - ./data:/data
+    networks:
+      - frontend
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      - traefik.http.routers.kassensturz.rule=Host(`kassensturz.thinkpad.lr-projects.de`)
+      - traefik.http.routers.kassensturz.entrypoints=websecure
+      - traefik.http.routers.kassensturz.tls=true
+      - traefik.http.routers.kassensturz.tls.certresolver=cloudflare
+      - traefik.http.routers.kassensturz.middlewares=oidc-auth-kassensturz@file
+      - traefik.http.routers.kassensturz.service=kassensturz
+      - traefik.http.services.kassensturz.loadbalancer.server.port=3000
+    annotations:
+      - de.lr-projects.description=Spending by store, ETF portfolio and Tagesgeld
+      - de.lr-projects.sso=true
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+networks:
+  frontend:
+    external: true

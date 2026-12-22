@@ -10,6 +10,26 @@ http:
             ClientSecret: ${CLIENT_SECRET}
           Scopes: ["openid", "profile", "email"]
 
+    # Only members of the Pocket ID group `kassensturz` (bank data).
+    oidc-auth-kassensturz:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthKassensturz
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["kassensturz"]
+
     allow-vpn-ips:
       ipAllowList:
         sourceRange:

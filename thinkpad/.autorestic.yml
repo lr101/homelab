@@ -59,6 +59,24 @@ locations:
       before:
       - python3 /hooks/mariadb-hook.py mariadb homeassistant --folder ha
   
+  kassensturz:
+    from:
+    - ./kassensturz
+    to:
+    - local
+    - nas
+    forget: prune
+    hooks:
+      before:
+      - python3 /hooks/sqlite-hook.py ./kassensturz/data/kassensturz.db ./kassensturz/data/kassensturz.db.snapshot
+    options:
+      backup:
+        exclude:
+          - 'kassensturz.db'
+          - 'kassensturz.db-*'
+    monitors:
+    - stats
+  
   monaserver:
     from:
     - ./monaserver
