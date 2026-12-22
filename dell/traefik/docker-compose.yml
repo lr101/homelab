@@ -31,6 +31,7 @@ services:
     - "host.docker.internal:host-gateway"
     networks:
     - frontend
+    - dokploy-edge
     deploy:
       resources:
         limits:
@@ -42,3 +43,12 @@ services:
 networks:
   frontend:
     external: true
+  # Only Traefik joins this network: it is the one way to the Dokploy VM (see ../dokploy/README.md).
+  dokploy-edge:
+    name: dokploy-edge
+    driver_opts:
+      com.docker.network.bridge.name: br-dokploy-edge
+    ipam:
+      config:
+      - subnet: 10.231.151.0/29
+        gateway: 10.231.151.1

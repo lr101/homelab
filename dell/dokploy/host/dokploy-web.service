@@ -1,0 +1,8 @@
+[Unit]
+Description=Traefik to the apps in the Dokploy VM
+Requires=dokploy-web.socket
+After=dokploy-web.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 10.231.150.10:80
+DynamicUser=true

@@ -1,0 +1,54 @@
+# Dokploy runs in a VM on the Dell (see dell/dokploy/README.md). Pocket ID groups are checked here, outside the VM, so
+# nothing deployed in Dokploy can change who gets in.
+http:
+  routers:
+    apps-papa:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.papa\\.dell\\.lr-projects\\.de$`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-apps-papa]
+      service: dokploy-web
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.papa.dell.lr-projects.de"
+
+    apps-bruder:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.bruder\\.dell\\.lr-projects\\.de$`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-apps-bruder]
+      service: dokploy-web
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.bruder.dell.lr-projects.de"
+
+    # Dashboard: group homelab-admin, then Dokploy's own login.
+    dokploy-ui:
+      rule: "Host(`dokploy.dell.lr-projects.de`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-admin]
+      service: dokploy-ui
+      tls:
+        certResolver: cloudflare
+
+    # Deploy skill: agents send an API key and cannot sign in to Pocket ID. Only the calls the skill needs are open.
+    # Compose stacks stay blocked: with them, a member's key could take over the whole VM.
+    dokploy-api:
+      rule: >-
+        Host(`dokploy.dell.lr-projects.de`) && HeaderRegexp(`X-Api-Key`, `.+`) &&
+        PathRegexp(`^/api/(project\.all|application\.(create|one|saveBuildType|saveEnvironment|dropDeployment|readLogs|start|stop)|domain\.(create|byApplicationId)|mounts\.(create|listByServiceId)|deployment\.(all|readLogs))$`)
+      priority: 1000
+      entryPoints: [websecure]
+      service: dokploy-ui
+      tls:
+        certResolver: cloudflare
+
+  services:
+    dokploy-web:
+      loadBalancer:
+        servers:
+          - url: "http://10.231.151.1:8081"
+    dokploy-ui:
+      loadBalancer:
+        servers:
+          - url: "http://10.231.151.1:3000"

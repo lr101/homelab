@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Isolates the Dokploy VM. Installed to /usr/local/sbin by setup-host.sh.
+#   - The VM reaches the internet, but no private network (LAN, VPN, containers) and only DNS/DHCP on the host.
+#   - Only Traefik (on br-dokploy-edge) reaches the proxy ports in front of the VM. Otherwise any container
+#     could skip the Pocket ID check by calling them directly.
+set -euo pipefail
+
+vm=virbr-dokploy
+edge=br-dokploy-edge
+edge_ip=10.231.151.1
+ipt() { iptables -w "$@"; }
+
+forward=DOCKER-USER
+ipt -S "$forward" >/dev/null 2>&1 || forward=FORWARD
+
+unhook() {
+  ipt -D "$1" -j "$2" 2>/dev/null || true
+  ipt -F "$2" 2>/dev/null || true
+  ipt -X "$2" 2>/dev/null || true
+}
+
+if [ "${1:-}" = down ]; then
+  unhook "$forward" DOKPLOY-FWD
+  unhook INPUT DOKPLOY-IN
+  exit 0
+fi
+
+for chain in DOKPLOY-FWD DOKPLOY-IN; do
+  ipt -N "$chain" 2>/dev/null || ipt -F "$chain"
+done
+
+ipt -A DOKPLOY-FWD -o "$vm" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ipt -A DOKPLOY-FWD -o "$vm" -j REJECT
+for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16; do
+  ipt -A DOKPLOY-FWD -i "$vm" -d "$net" -j REJECT
+done
+# Docker drops forwarded traffic by default, so internet access needs an explicit accept.
+ipt -A DOKPLOY-FWD -i "$vm" -j ACCEPT
+
+ipt -A DOKPLOY-IN -i "$vm" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+ipt -A DOKPLOY-IN -i "$vm" -p udp -m multiport --dports 53,67 -j RETURN
+ipt -A DOKPLOY-IN -i "$vm" -p tcp --dport 53 -j RETURN
+ipt -A DOKPLOY-IN -i "$vm" -j REJECT
+ipt -A DOKPLOY-IN -d "$edge_ip" -i lo -j RETURN
+ipt -A DOKPLOY-IN -d "$edge_ip" -i "$edge" -p tcp -m multiport --dports 8081,3000 -j RETURN
+ipt -A DOKPLOY-IN -d "$edge_ip" -j REJECT
+
+ipt -C "$forward" -j DOKPLOY-FWD 2>/dev/null || ipt -I "$forward" 1 -j DOKPLOY-FWD
+ipt -C INPUT -j DOKPLOY-IN 2>/dev/null || ipt -I INPUT 1 -j DOKPLOY-IN
