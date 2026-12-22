@@ -216,6 +216,52 @@ class AppsTest(unittest.TestCase):
         self.assertEqual(self.page("same"), "b")
         self.apps("deploy", other, "--name", "../x", ok=False)
 
+    def test_copied_folder_does_not_replace_the_original(self):
+        site = self.folder("original", index__html="original")
+        self.apps("deploy", site, "--name", "original")
+        copy = shutil.copytree(site, self.dir / "src/copy")
+        (copy / "index.html").write_text("copy")
+        self.assertIn("is a copy of", self.apps("deploy", copy, ok=False))
+        self.assertIn("is a copy of", self.apps("deploy", copy, "--name", "original", ok=False))
+        self.assertEqual(self.page("original"), "original")
+        self.apps("deploy", copy, "--name", "variant")
+        self.assertEqual([self.page("original"), self.page("variant")], ["original", "copy"])
+
+    def test_mcp(self):
+        server = subprocess.Popen([sys.executable, CLI.with_name("mcp_server.py")], env=self.env, text=True,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(lambda: (server.stdin.close(), server.wait(), server.stdout.close()))
+
+        def ask(method, **params):
+            server.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}) + "\n")
+            server.stdin.flush()
+            return json.loads(server.stdout.readline())["result"]
+
+        def tool(tool_name, /, ok=True, **arguments):
+            result = ask("tools/call", name=tool_name, arguments=arguments)
+            self.assertEqual(result["isError"], not ok, result)
+            return result["content"][0]["text"]
+
+        self.assertIn("list_apps", ask("initialize", protocolVersion="2025-06-18")["instructions"])
+        tools = {t["name"]: t for t in ask("tools/list")["tools"]}
+        self.assertTrue(tools["delete_app"]["annotations"]["destructiveHint"])
+        app = self.node_app("viamcp", "v1")
+        self.assertIn("https://viamcp.", tool("deploy_app", folder=str(app), name="viamcp", postgres=True))
+        self.assertIn("v1 db=0", tool("open_page", name="viamcp"))
+        self.assertIn("v1 db=1", tool("open_page", name="viamcp", path="/visit"))
+        self.assertIn("read-only", tool("read_database", ok=False, name="viamcp", sql="DELETE FROM visits"))
+        self.assertIn("DELETE 1", tool("change_database", name="viamcp", sql="-- comment first\nDELETE FROM visits"))
+        tool("change_settings", name="viamcp", set={"FLAVOR": "a b=c"})
+        self.assertIn("flavor=a b=c", tool("open_page", name="viamcp"))
+        tool("restart_app", name="viamcp")
+        self.assertIn("viamcp", tool("list_apps"))
+        for name, arguments in {"deploy_app": {"folder": "relative"}, "app_logs": {"name": "viamcp", "lines": "x"},
+                                "stop_app": {}, "app_status": {"name": "--help"}, "nonsense": {}}.items():
+            tool(name, ok=False, **arguments)
+        self.assertIn("404", self.page("nonsense"))
+        tool("delete_app", ok=False, name="viamcp", confirm="no")
+        tool("delete_app", name="viamcp", confirm="viamcp")
+
     def test_z_restart_brings_apps_back(self):
         self.apps("deploy", self.node_app("stay", "v1"), "--name", "stay")
         self.stop_server()

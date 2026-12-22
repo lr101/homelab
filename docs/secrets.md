@@ -27,7 +27,7 @@ The root [`.gitignore`](../.gitignore) blocks secret and backup files across the
   ```bash
   chmod 600 .env
   ```
-- **Avoid leaking secrets into shell history:** Use an editor (`nano .env`) or a helper script that prompts silently—for example, [`dell/traefik/set-dad-oidc.sh`](../dell/traefik/set-dad-oidc.sh) uses `read -rsp` so the secret never echoes to the screen or bash history.
+- **Avoid leaking secrets into shell history:** Use an editor (`nano .env`) or prompt silently with `read -rsp`, so the secret never echoes to the screen or bash history.
 - **Check `git status` before committing:** Never force-add (`git add -f`) a `.env`, `.key`, or `.json` token file.
 - **Keep backup encryption passwords outside the homelab:** Autorestic backs up your `.env` files to the NAS in encrypted form. If a server dies completely, you need the `AUTORESTIC_*_RESTIC_PASSWORD` stored safely in a password manager (like Bitwarden/KeePass) to decrypt your backups!
 

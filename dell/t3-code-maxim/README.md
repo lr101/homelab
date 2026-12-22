@@ -4,8 +4,8 @@ Maxim's own T3 Code server on the Dell, at <https://maxim-ai.dell.lr-projects.de
 [`../t3-code-dad`](../t3-code-dad/README.md): built from `../t3-code`, with its own data directories, logins and workspace.
 
 Access: Pocket ID admits only members of the group `t3-code-maxim` (`oidc-auth-t3-maxim`), checked on every request.
-Traefik then signs the browser in to T3 with the token in `T3_TOKEN_MAXIM` (`t3-token-maxim`). Unlike Dad's instance, it
-uses the Dell Traefik's shared Pocket ID client, so there is no extra client secret.
+Traefik then signs the browser in to T3 with the token in `T3_TOKEN_MAXIM` (`t3-token-maxim`). Like
+Dad's instance, it uses the Dell Traefik's shared Pocket ID client.
 
 The container is not a security boundary between family members: it shares the `frontend` network with the other T3
 servers and can reach the home network and VPN. Only the logins of those services protect them.
