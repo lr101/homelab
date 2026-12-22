@@ -23,6 +23,7 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 | **ha** | Homeassistant | [ha](https://ha.thinkpad.lr-projects.de) | - | ✅ | ✅ | ✅ |
 |  | Mariadb | - | `3306` | ✅ | ✅ | - |
 | **iwi_bulletinboard** | App | - | - | - | ✅ | - |
+| **kassensturz** | Kassensturz | [kassensturz](https://kassensturz.thinkpad.lr-projects.de) | - | ✅ | ✅ | ✅ |
 | **monaserver** | Stick It Server | [stick-it](https://stick-it.thinkpad.lr-projects.de), [stick-it-admin](https://stick-it-admin.thinkpad.lr-projects.de) | - | ✅ | manual | - |
 |  | Rustfs | [minio](https://minio.lr-projects.de), [s3-admin](https://s3-admin.thinkpad.lr-projects.de) | - | ✅ | manual | - |
 | **postgis** | Db | - | - | ✅ | ✅ | - |
