@@ -1,0 +1,83 @@
+# Dokploy for Dad's and Maxim's apps. Swarm and dokploy-network must exist first, see README.md.
+# No ports are published: everything comes in through the Dell's Traefik, which checks Pocket ID (../traefik/dynamic/dokploy.yml).
+services:
+  dokploy:
+    image: dokploy/dokploy:v0.31.13
+    container_name: dokploy
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgres://dokploy:${POSTGRES_PASSWORD:?set it in .env}@dokploy-postgres:5432/dokploy
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set it in .env}
+      # Without this, Dokploy refuses logins from its own domain.
+      - BETTER_AUTH_URL=https://dokploy.dell.lr-projects.de
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Must be the same path on the host: Dokploy passes these paths to Docker.
+      - /etc/dokploy:/etc/dokploy
+      - ./docker-config:/root/.docker
+      # Dokploy's nightly cleanup would delete other stacks' stopped containers and images.
+      - ./docker-no-prune.sh:/usr/local/bin/docker:ro
+    networks:
+      - default
+      - dokploy-edge
+    depends_on:
+      - dokploy-postgres
+    annotations:
+      - de.lr-projects.description=Hosting for family apps
+      - de.lr-projects.sso=true
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 2G
+
+  dokploy-postgres:
+    image: postgres:16
+    container_name: dokploy-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=dokploy
+      - POSTGRES_DB=dokploy
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # Passes requests on to the apps. Dokploy writes one route file per app.
+  dokploy-traefik:
+    image: traefik:v3
+    container_name: dokploy-traefik
+    restart: unless-stopped
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - /etc/dokploy/traefik/dynamic:/etc/dokploy/traefik/dynamic:ro
+    networks:
+      - dokploy-edge
+      - dokploy-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # At boot, Docker may start dokploy-traefik before Swarm's network is ready and then give up on it. This retries.
+  dokploy-traefik-starter:
+    image: docker:cli
+    container_name: dokploy-traefik-starter
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    entrypoint: ["sh", "-c", "while sleep 30; do docker start dokploy-traefik >/dev/null; done"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - dokploy-traefik
+
+networks:
+  # Created by ../traefik.
+  dokploy-edge:
+    external: true
+  dokploy-network:
+    external: true

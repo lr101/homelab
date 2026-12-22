@@ -1,5 +1,5 @@
-# Dokploy runs in a VM on the Dell (see dell/dokploy/README.md). Pocket ID groups are checked here, outside the VM, so
-# nothing deployed in Dokploy can change who gets in.
+# Addresses of Dokploy and its apps (see dell/dokploy/README.md). Pocket ID groups are checked here, not in Dokploy, so
+# no Dokploy setting changes who gets in.
 http:
   routers:
     apps-papa:
@@ -32,7 +32,7 @@ http:
         certResolver: cloudflare
 
     # Deploy skill: agents send an API key and cannot sign in to Pocket ID. Only the calls the skill needs are open.
-    # Compose stacks stay blocked: with them, a member's key could take over the whole VM.
+    # Compose stacks stay blocked: with them, a member's key could take over the Dell.
     dokploy-api:
       rule: >-
         Host(`dokploy.dell.lr-projects.de`) && HeaderRegexp(`X-Api-Key`, `.+`) &&
@@ -47,8 +47,8 @@ http:
     dokploy-web:
       loadBalancer:
         servers:
-          - url: "http://10.231.151.1:8081"
+          - url: "http://dokploy-traefik:80"
     dokploy-ui:
       loadBalancer:
         servers:
-          - url: "http://10.231.151.1:3000"
+          - url: "http://dokploy:3000"

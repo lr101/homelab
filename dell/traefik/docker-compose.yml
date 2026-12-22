@@ -43,12 +43,6 @@ services:
 networks:
   frontend:
     external: true
-  # Only Traefik joins this network: it is the one way to the Dokploy VM (see ../dokploy/README.md).
+  # The way to Dokploy (../dokploy). Keep other containers out of it: they would skip the Pocket ID check.
   dokploy-edge:
     name: dokploy-edge
-    driver_opts:
-      com.docker.network.bridge.name: br-dokploy-edge
-    ipam:
-      config:
-      - subnet: 10.231.151.0/29
-        gateway: 10.231.151.1

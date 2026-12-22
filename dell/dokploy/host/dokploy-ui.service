@@ -1,8 +1,0 @@
-[Unit]
-Description=Traefik to the Dokploy dashboard and API
-Requires=dokploy-ui.socket
-After=dokploy-ui.socket
-
-[Service]
-ExecStart=/usr/lib/systemd/systemd-socket-proxyd 10.231.150.10:3000
-DynamicUser=true
