@@ -38,6 +38,7 @@ Open **`https://home.lr-projects.de`**. Every app is listed there with a live gr
 - **Movies & TV:** `https://jellyfin.medion.lr-projects.de`
 - **Smart Home:** `https://ha.thinkpad.lr-projects.de`
 - **Dad's T3 Code:** `https://code-dad.dell.lr-projects.de`
+- **Maxim's T3 Code:** `https://maxim-ai.dell.lr-projects.de`
 
 > **Reading URLs:** Private URLs follow `<app>.<device>.lr-projects.de`. For example, `immich.medion.lr-projects.de` runs on **Medion**. See [Devices and architecture](./devices.md) to learn what each machine does.
 

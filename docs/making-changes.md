@@ -14,7 +14,7 @@ Folders match physical devices, and each subfolder is one Docker Compose stack:
 
 ```text
 homelab/
-├── dell/          # T3 Code, T3 Code Dad, Traefik
+├── dell/          # T3 Code, T3 Code Dad, T3 Code Maxim, Family Apps, Traefik
 ├── ionos/         # AdGuard Home, Traefik + CrowdSec, WG-Portal
 ├── medion/        # Immich, Jellyfin, Nextcloud, Pocket ID, Monitoring, AdGuard...
 ├── thinkpad/      # Home Assistant, Glance, Stick-It (monaserver), PostGIS, Traefik

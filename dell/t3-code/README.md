@@ -149,7 +149,9 @@ as node to expose the same files to harnesses with separate skill directories.
 Existing entries win. Run the script again after adding skills to a running
 container, then start a fresh thread.
 
-The local skills are `install-dependencies` and `serve-dev-worktree`.
+The local skills are `install-dependencies` and `serve-dev-worktree`. `deploy-app`
+is mounted from [`../family-apps`](../family-apps/README.md), which also explains
+the apps and PostgreSQL containers in this stack.
 The other 60 come from [Cursor pstack](https://github.com/cursor/plugins/tree/67f6abcbeaa4b549c30f7fd7074424b3f747dcab/harness/pstack/claude-code)
 under the MIT license in `skills/.pstack/LICENSE`. The generated Claude tree
 includes the Cursor instructions and conditional Claude guidance. Its skill

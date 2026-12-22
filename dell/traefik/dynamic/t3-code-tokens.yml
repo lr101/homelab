@@ -1,6 +1,6 @@
-# Signs browsers in to Dad's T3 Code without pairing: after the Pocket ID middleware has
+# Signs browsers in to Dad's and Maxim's T3 Code without pairing: after the Pocket ID middleware has
 # admitted the user, Traefik sends a long-lived T3 session token upstream.
-# The token comes from Traefik's .env (T3_TOKEN_DAD); see
+# The token comes from Traefik's .env (T3_TOKEN_DAD, T3_TOKEN_MAXIM); see
 # dell/t3-code/README.md. Cookies are dropped so a stale T3 browser cookie cannot
 # take precedence over the token. Without a token, nothing is changed and T3's
 # normal pairing applies.
@@ -10,6 +10,15 @@ http:
       headers:
         customRequestHeaders:
 {{- with env "T3_TOKEN_DAD" }}
+          Authorization: "Bearer {{ . }}"
+          Cookie: ""
+{{- else }}
+          X-T3-Proxy-Token: ""
+{{- end }}
+    t3-token-maxim:
+      headers:
+        customRequestHeaders:
+{{- with env "T3_TOKEN_MAXIM" }}
           Authorization: "Bearer {{ . }}"
           Cookie: ""
 {{- else }}

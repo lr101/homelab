@@ -23,6 +23,8 @@ http:
             UseClaimsFromUserInfo: "true"
           Scopes: ["openid", "profile", "email", "groups"]
           Authorization:
+            # Without this, a renamed session cookie from oidc-auth (any user, same client) passes as admin.
+            CheckOnEveryRequest: true
             AssertClaims:
               - Name: groups
                 AnyOf: ["homelab-admin"]
@@ -51,3 +53,113 @@ http:
             AssertClaims:
               - Name: groups
                 AnyOf: ["t3-code-papa"]
+
+    # Only members of the Pocket ID group `t3-code-maxim` (Maxim's T3 Code).
+    oidc-auth-t3-maxim:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthT3Maxim
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 15552000  # 180 days
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["t3-code-maxim"]
+
+    # Apps under *.apps.dell: only members of the Pocket ID group `homelab-admin`.
+    oidc-auth-apps-own:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthAppsOwn
+          # The default /logout would shadow that path in every app.
+          LogoutUri: /oidc/logout
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 2592000  # 30 days
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["homelab-admin"]
+
+    # Apps under *.papa.dell: only members of the Pocket ID group `apps-papa`.
+    oidc-auth-apps-papa:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthAppsPapa
+          # The default /logout would shadow that path in every app.
+          LogoutUri: /oidc/logout
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 2592000  # 30 days
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["apps-papa"]
+
+    # Apps under *.maxim.dell: only members of the Pocket ID group `apps-maxim`.
+    oidc-auth-apps-maxim:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthAppsMaxim
+          # The default /logout would shadow that path in every app.
+          LogoutUri: /oidc/logout
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 2592000  # 30 days
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["apps-maxim"]

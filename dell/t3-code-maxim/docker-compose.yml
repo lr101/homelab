@@ -1,0 +1,121 @@
+# Independent T3 Code server on the Dell for Maxim, modelled on ../t3-code-dad. It reuses the
+# ../t3-code image but shares no state, logins, tokens, or workspace with it.
+services:
+  t3-code-maxim:
+    build: ../t3-code
+    container_name: t3-code-maxim
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    security_opt:
+      - seccomp=../t3-code/seccomp-browser.json
+    environment:
+      - T3CODE_HOST=0.0.0.0
+      - T3CODE_PORT=8080
+      # Suppress opening the server UI on startup; agent browser tabs still work.
+      - T3CODE_NO_BROWSER=true
+      - T3CODE_SERVER_BROWSER_SANDBOX=1
+      # Keep Claude Code's config file inside the persisted directory.
+      - CLAUDE_CONFIG_DIR=/home/node/.claude
+      # Used by the deploy-app skill to put apps online.
+      - APPS_URL=http://t3-code-maxim-apps:9000
+    volumes:
+      - ./workspace:/workspace
+      - ./t3-data:/home/node/.t3
+      - ./codex-data:/home/node/.codex
+      - ./claude-data:/home/node/.claude
+      - ./mise-data:/opt/mise
+      # Read-only, so agents cannot change their own rules. Claude Code and Codex look in different places.
+      - ../family-apps/skill:/home/node/.claude/skills/deploy-app:ro
+      - ../family-apps/skill:/home/node/.agents/skills/deploy-app:ro
+    networks:
+      - frontend
+      - default
+    # Optional: GH_TOKEN and git identity for Maxim's own GitHub account (see README).
+    env_file:
+      - path: .env
+        required: false
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=frontend
+      - traefik.http.routers.t3code-maxim.rule=Host(`maxim-ai.dell.lr-projects.de`)
+      - traefik.http.routers.t3code-maxim.entrypoints=websecure
+      - traefik.http.routers.t3code-maxim.tls=true
+      - traefik.http.routers.t3code-maxim.tls.certresolver=cloudflare
+      - traefik.http.routers.t3code-maxim.service=t3code-maxim-svc
+      # Pocket ID (group t3-code-maxim) admits the browser; Traefik then signs it in to T3.
+      - traefik.http.routers.t3code-maxim.middlewares=oidc-auth-t3-maxim@file,t3-token-maxim@file
+      - traefik.http.services.t3code-maxim-svc.loadbalancer.server.port=8080
+    annotations:
+      - de.lr-projects.sso=true
+
+    deploy:
+      resources:
+        limits:
+          cpus: '3'
+          memory: 3G
+        reservations:
+          cpus: '1'
+          memory: 512M
+
+  # Runs the apps Maxim's agent puts online at *.maxim.dell.lr-projects.de (see ../family-apps/README.md).
+  t3-code-maxim-apps:
+    build: ../family-apps
+    container_name: t3-code-maxim-apps
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - APPS_DOMAIN=maxim.dell.lr-projects.de
+      - PGHOST=t3-code-maxim-postgres
+    # POSTGRES_PASSWORD. Not in .env, because agents can read that one.
+    env_file: apps.env
+    volumes:
+      - ./apps-data:/srv/apps
+    networks:
+      - default
+      - db
+      - apps-maxim
+    depends_on:
+      t3-code-maxim-postgres:
+        condition: service_healthy
+    annotations:
+      - de.lr-projects.description=Apps by Maxim
+      - de.lr-projects.sso=true
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1536M
+          pids: 1000
+
+  t3-code-maxim-postgres:
+    image: postgres:17
+    container_name: t3-code-maxim-postgres
+    restart: unless-stopped
+    env_file: apps.env
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    networks:
+      - db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+networks:
+  frontend:
+    external: true
+  # T3 and the apps container.
+  default:
+  # The apps container and PostgreSQL. T3 is not on it.
+  db:
+    internal: true
+  # Traefik and the apps container. Created by ../traefik.
+  apps-maxim:
+    external: true
