@@ -39,3 +39,4 @@ If you don't know where to begin, follow the **[Getting Started Guide](./getting
 - **Single Sign-On account:** `https://sso.lr-projects.de`
 - **Uptime status (VPN):** `https://uptime.medion.lr-projects.de`
 - **Dad's T3 Code (VPN):** `https://code-dad.dell.lr-projects.de`
+- **Maxim's T3 Code (VPN):** `https://maxim-ai.dell.lr-projects.de`

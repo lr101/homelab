@@ -1,6 +1,6 @@
 # Dokploy for family apps
 
-Dad and my brother ask their T3 Code agent to put an app online, and it appears at a permanent address:
+Dad and Maxim ask their T3 Code agent to put an app online, and it appears at a permanent address:
 
 | Address | Who can open it (Pocket ID group) |
 | :--- | :--- |
@@ -104,23 +104,27 @@ The skill `deploy-app` reads its connection from `/workspace/.deploy-app/config.
 }
 ```
 
-To give it to Dad, on the Dell:
+To give it to someone, on the Dell. For Dad use `t3-code-dad` and `papa.dell.lr-projects.de`, for Maxim `t3-code-maxim`
+and `bruder.dell.lr-projects.de`, each with that person's own key:
 
 ```sh
 cd ~/homelab_templates/dell
+box=t3-code-maxim
 for agent in claude codex; do
-  sudo mkdir -p t3-code-dad/$agent-data/skills
-  sudo cp -r t3-code/skills/deploy-app t3-code-dad/$agent-data/skills/
-  sudo chown -R 1000:1000 t3-code-dad/$agent-data/skills
+  sudo mkdir -p $box/$agent-data/skills
+  sudo cp -r t3-code/skills/deploy-app $box/$agent-data/skills/
+  sudo chown -R 1000:1000 $box/$agent-data/skills
 done
-sudo install -d -m 700 -o 1000 -g 1000 t3-code-dad/workspace/.deploy-app
-sudo install -m 600 -o 1000 -g 1000 /dev/null t3-code-dad/workspace/.deploy-app/config.json
-sudo nano t3-code-dad/workspace/.deploy-app/config.json
+sudo install -d -m 700 -o 1000 -g 1000 $box/workspace/.deploy-app
+sudo install -m 600 -o 1000 -g 1000 /dev/null $box/workspace/.deploy-app/config.json
+sudo nano $box/workspace/.deploy-app/config.json
 ```
 
 ## Good to know
 
 - **Backups:** none yet. Apps, their data and Dokploy's settings live in `/var/lib/libvirt/images/dokploy.qcow2`.
+- **Apps are not isolated from each other.** All apps share one Docker network in the VM, so the code of one app can
+  call another directly, without Pocket ID. Give an app with sensitive data its own login.
 - **Shared origin:** Dokploy lets a member enter any address, so one could place an app under the other's domain. The
   group check still applies there. The skill only uses its own domain.
 - **Deleting an app** is done in the dashboard. Its data volume stays until it is removed under Docker → Volumes.
@@ -130,6 +134,7 @@ sudo nano t3-code-dad/workspace/.deploy-app/config.json
 
 ```sh
 sudo systemctl disable --now dokploy-web.socket dokploy-ui.socket dokploy-firewall.service
+sudo dokploy-firewall down
 sudo virsh destroy dokploy; sudo virsh undefine dokploy --remove-all-storage   # deletes all apps and their data
 sudo virsh net-destroy dokploy; sudo virsh net-undefine dokploy
 sudo rm /etc/systemd/system/dokploy-* /usr/local/sbin/dokploy-firewall
