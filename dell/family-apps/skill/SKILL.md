@@ -1,6 +1,6 @@
 ---
 name: deploy-app
-description: Put an app or website online at its own permanent address, with an optional PostgreSQL database, and look after apps that are already online. Use when the user asks in any words or language to put something online, deploy, publish, host or share what they built ("put this online", "stell das online", "mach das live"), to update, fix, undo, stop, check or delete an online app, or asks about its data. Not for temporary previews of a git worktree. Always use it before touching anything about an online app.
+description: Put an app or website online at its own permanent address, with an optional PostgreSQL database, and look after apps that are already online. Use when the user asks in any words or language to put something online, deploy, publish, host or share what they built ("put this online", "stell das online", "mach das live"), to update, fix, undo, stop, check or delete an online app, or asks about its data. Also use it before building an app that may go online, to see what can run, and when you finish a small app or website, to offer putting it online. Not for temporary previews of a git worktree. Always use it before touching anything about an online app.
 ---
 
 # Put apps online
@@ -40,40 +40,24 @@ build details.
    changes to it. So only add tables and columns. Remove or rename in a later deploy, when nothing uses the old ones.
 7. **Leave other apps alone.** A task about one app never needs changes to another.
 
-## What an app must do
+## Before you build
 
-| Found in the folder | What happens |
-|---|---|
-| `package.json` | `npm ci`, `npm run build` if that script exists, then `npm start`. Without a `start` script, `dist/`, `build/` or `out/` is served as a website |
-| `requirements.txt` or `pyproject.toml` | Installed with uv. Pass the start command once: `--start 'uvicorn app:app --port $PORT'` |
-| `index.html` only | Served as it is. Use `--spa` if unknown paths should load `index.html` |
+Read [capabilities.md](capabilities.md) (also: the MCP tool `capabilities`, or `$A capabilities`) before you choose a
+language or plan an app that may go online. It says what can run, how an app connects to its data, and what is not
+possible, such as scheduled jobs or knowing who is signed in.
 
-- Listen on the port in `PORT`. It changes on every start.
-- Answer `/` without an error and without changing data: every start is checked there. Use `--health /path` if `/` cannot.
-- Store everything that must last in `DATA_DIR` (files, SQLite) or PostgreSQL. The app's own folder is read-only and
-  replaced on every deploy.
-- Create missing tables at startup, so the first deploy works on an empty database.
-- Commit `package-lock.json`, and give exact versions in `requirements.txt`. Otherwise an update can break the app.
-- Node 26 and Python 3.13 are available. Docker, other databases and system packages are not.
-- All apps of a person share 1.5 to 2 GB of memory. An app that crashes is restarted automatically.
+## Offer it
+
+When you finish a small app or website for the user that has no home of its own yet, offer in one sentence to put it
+online. Never deploy without a yes. Do not offer it for projects that are already deployed some other way.
 
 ## Database and settings
 
-- `deploy --postgres` creates a database for this app only and sets `DATABASE_URL`. Use it when several people write at
-  once or the data matters. For something small, one SQLite file in `DATA_DIR` is enough. A website without a server
-  cannot store shared data.
 - `$A sql NAME "SELECT ..."` reads the live database. Changes need `--write`, which takes a backup first.
-- `.env` files and keys are never uploaded. Set secrets with `$A env NAME --file FILE` or `--set KEY=VALUE`, and do not
-  repeat them in your answer. `PORT`, `DATA_DIR`, `DATABASE_URL` and `APP_URL` are set for you.
+- Set secrets with `$A env NAME --file FILE` or `--set KEY=VALUE`, and do not repeat them in your answer.
 
 ## Backups
 
 Data is backed up daily, and before every deploy, `restore`, `sql --write` and `delete`; the last 7 of each are kept.
 `$A backup NAME` makes one now. `$A restore NAME BACKUP` replaces all data of the app, so everything entered since then is
 gone from the app. The copies are on the same machine, so important data also needs an export.
-
-## Who can open an app
-
-Only people the server's owner has allowed, after signing in, and only at home or over the VPN. Everyone allowed sees the
-same app; it has no users of its own unless you build that. Send wishes for other addresses, public access or more memory
-to the server's owner.

@@ -16,6 +16,7 @@ from pathlib import Path
 
 SERVER = os.environ.get("APPS_URL", "")
 MARKER = ".deploy-app.json"
+CAPABILITIES = Path(__file__).resolve().parents[1] / "capabilities.md"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".claude", ".codex", ".t3", ".next"}
 SKIP_FILES = [".env", ".env.*", "*.env", "*.pem", "*.key", "id_rsa*", "id_ed25519*", ".DS_Store", MARKER]
 KEEP_FILES = {".env.example"}
@@ -200,6 +201,7 @@ def main():
 
     command("list", show_list, "all apps", app=False)
     command("status", show_status, "state, link, versions, backups and names of settings")
+    command("capabilities", lambda _: print(CAPABILITIES.read_text()), "what can run and how it connects", app=False)
     sub = command("logs", lambda a: print(send("GET", f"/apps/{a.name}/logs?lines={a.lines}").read().decode()), "output of the app")
     sub.add_argument("--lines", type=int, default=100)
     sub = command("fetch", fetch, "load a page of the app without the sign-in")

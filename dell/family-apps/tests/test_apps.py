@@ -245,6 +245,7 @@ class AppsTest(unittest.TestCase):
         self.assertIn("list_apps", ask("initialize", protocolVersion="2025-06-18")["instructions"])
         tools = {t["name"]: t for t in ask("tools/list")["tools"]}
         self.assertTrue(tools["delete_app"]["annotations"]["destructiveHint"])
+        self.assertIn("DATABASE_URL", tool("capabilities"))
         app = self.node_app("viamcp", "v1")
         self.assertIn("https://viamcp.", tool("deploy_app", folder=str(app), name="viamcp", postgres=True))
         self.assertIn("v1 db=0", tool("open_page", name="viamcp"))
