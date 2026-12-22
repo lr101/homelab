@@ -15,6 +15,8 @@ WAIT = 45  # seconds; some agents give up on a tool call after 60
 
 INSTRUCTIONS = """Puts apps and websites online at permanent addresses and looks after them. If the skill deploy-app is
 available, read it before the first deploy. In short:
+- Call capabilities before choosing a language or planning an app that may go online.
+- When you finish a small app or website that has no home yet, offer to put it online. Never deploy without a yes.
 - Call list_apps first. Use a new name for a new app. Replace, restore, delete or change the data of an app only if the
   user clearly asked for that app, and say first what will be lost.
 - Test locally, deploy, then check with open_page and app_logs. If a new version is broken, roll back first.
@@ -56,10 +58,12 @@ def simple(command):
 READ, CHANGE, DESTROY = {"readOnlyHint": True}, {"destructiveHint": False}, {"destructiveHint": True}
 # name: (description, properties, required, kind, arguments for apps.py)
 TOOLS = {
+    "capabilities": ("What can run online (languages, database, network, limits) and how an app connects. Read it before "
+                     "building an app that may go online.", {}, [], READ, lambda a: ["capabilities"]),
     "list_apps": ("All apps that are online, with their links.", {}, [], READ, lambda a: ["list"]),
     "deploy_app": (
         "Put a folder online, or update the app that came from it. The new version replaces the old one only if it "
-        "starts and answers. Node apps need a start script, Python apps a start command, plain HTML nothing.",
+        "starts and answers. Node apps need a start script, Python apps and compiled programs a start command, plain HTML nothing.",
         {"folder": text("Absolute path of the app's source folder"),
          "name": text("Becomes the address, for example shopping-list. Needed only the first time"),
          "start": text("Start command, for example: uvicorn app:app --port $PORT. Remembered for later deploys"),
