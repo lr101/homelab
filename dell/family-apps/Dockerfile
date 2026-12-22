@@ -1,4 +1,4 @@
-# Runs one person's apps. Used by ../t3-code-dad and ../t3-code-maxim; see README.md.
+# Runs one person's apps. Used by ../t3-code, ../t3-code-dad and ../t3-code-maxim; see README.md.
 FROM caddy:2 AS caddy
 
 # Same Node, Python and PostgreSQL client versions as ../t3-code, so apps behave as they did during development.

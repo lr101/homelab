@@ -72,7 +72,7 @@ Dedicated to interactive coding environments so heavy builds and browser sandbox
 - **T3 Code**: Personal coding workspace (`code.dell.lr-projects.de`) plus wildcard dev previews (`*.dev.dell.lr-projects.de`).
 - **T3 Code for Dad**: Separate, isolated workspace (`code-dad.dell.lr-projects.de`) with its own login group (`t3-code-papa`), workspace, and browser sign-in—no pairing needed.
 - **T3 Code for Maxim**: The same for Maxim (`maxim-ai.dell.lr-projects.de`, group `t3-code-maxim`).
-- **Family apps**: Apps that Dad and Maxim put online with their agents, at `*.papa.dell.lr-projects.de` and `*.bruder.dell.lr-projects.de`, each open to one Pocket ID group. Each has their own apps container and PostgreSQL. See [`dell/family-apps/`](../dell/family-apps/).
+- **Family apps**: Apps put online by the agents in T3 Code, at `*.apps.dell.lr-projects.de`, `*.papa.dell.lr-projects.de` and `*.maxim.dell.lr-projects.de`, each open to one Pocket ID group. Each T3 Code has its own apps container and PostgreSQL. See [`dell/family-apps/`](../dell/family-apps/).
 - **Traefik**: Handles local HTTPS, WebSocket headers, and Pocket ID group checks.
 
 ### Synology NAS (Storage & Backups)

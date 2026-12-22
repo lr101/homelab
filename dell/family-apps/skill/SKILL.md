@@ -1,6 +1,6 @@
 ---
 name: deploy-app
-description: Put an app or website online at its own permanent address, with an optional PostgreSQL database, and look after apps that are already online. Use when the user asks in any words or language to put something online, deploy, publish, host or share what they built ("put this online", "stell das online", "mach das live"), to update, fix, undo, stop, check or delete an online app, or asks about its data. Always use it before touching anything about an online app.
+description: Put an app or website online at its own permanent address, with an optional PostgreSQL database, and look after apps that are already online. Use when the user asks in any words or language to put something online, deploy, publish, host or share what they built ("put this online", "stell das online", "mach das live"), to update, fix, undo, stop, check or delete an online app, or asks about its data. Not for temporary previews of a git worktree. Always use it before touching anything about an online app.
 ---
 
 # Put apps online
@@ -51,7 +51,7 @@ build details.
 - Create missing tables at startup, so the first deploy works on an empty database.
 - Commit `package-lock.json`, and give exact versions in `requirements.txt`. Otherwise an update can break the app.
 - Node 26 and Python 3.13 are available. Docker, other databases and system packages are not.
-- Each person's apps share 2 GB of memory. An app that crashes is restarted automatically.
+- All apps of a person share 1.5 to 2 GB of memory. An app that crashes is restarted automatically.
 
 ## Database and settings
 

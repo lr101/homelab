@@ -7,3 +7,6 @@ mise-data/**
 
 __pycache__/
 skills/**
+apps.env
+apps-data/**
+postgres-data/**

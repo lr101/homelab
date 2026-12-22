@@ -1,7 +1,17 @@
-# Addresses of the apps that Dad and Maxim put online (see dell/family-apps/README.md). Pocket ID groups are checked here,
-# outside the containers their agents control.
+# Addresses of the apps that agents put online (see dell/family-apps/README.md). Pocket ID groups are checked here,
+# outside the containers the agents control.
 http:
   routers:
+    apps-own:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.apps\\.dell\\.lr-projects\\.de$`)"
+      entryPoints: [websecure]
+      middlewares: [oidc-auth-apps-own]
+      service: apps-own
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.apps.dell.lr-projects.de"
+
     apps-papa:
       rule: "HostRegexp(`^[a-z0-9-]+\\.papa\\.dell\\.lr-projects\\.de$`)"
       entryPoints: [websecure]
@@ -12,22 +22,26 @@ http:
         domains:
           - main: "*.papa.dell.lr-projects.de"
 
-    apps-bruder:
-      rule: "HostRegexp(`^[a-z0-9-]+\\.bruder\\.dell\\.lr-projects\\.de$`)"
+    apps-maxim:
+      rule: "HostRegexp(`^[a-z0-9-]+\\.maxim\\.dell\\.lr-projects\\.de$`)"
       entryPoints: [websecure]
-      middlewares: [oidc-auth-apps-bruder]
-      service: apps-bruder
+      middlewares: [oidc-auth-apps-maxim]
+      service: apps-maxim
       tls:
         certResolver: cloudflare
         domains:
-          - main: "*.bruder.dell.lr-projects.de"
+          - main: "*.maxim.dell.lr-projects.de"
 
   services:
+    apps-own:
+      loadBalancer:
+        servers:
+          - url: "http://t3-code-apps:8080"
     apps-papa:
       loadBalancer:
         servers:
           - url: "http://t3-code-dad-apps:8080"
-    apps-bruder:
+    apps-maxim:
       loadBalancer:
         servers:
           - url: "http://t3-code-maxim-apps:8080"

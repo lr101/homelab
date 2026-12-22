@@ -52,13 +52,13 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '4'
-          memory: 4G
+          cpus: '3'
+          memory: 3G
         reservations:
           cpus: '1'
           memory: 512M
 
-  # Runs the apps Maxim's agent puts online at *.bruder.dell.lr-projects.de (see ../family-apps/README.md).
+  # Runs the apps Maxim's agent puts online at *.maxim.dell.lr-projects.de (see ../family-apps/README.md).
   t3-code-maxim-apps:
     build: ../family-apps
     container_name: t3-code-maxim-apps
@@ -67,7 +67,7 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      - APPS_DOMAIN=bruder.dell.lr-projects.de
+      - APPS_DOMAIN=maxim.dell.lr-projects.de
       - PGHOST=t3-code-maxim-postgres
     # POSTGRES_PASSWORD. Not in .env, because agents can read that one.
     env_file: apps.env
@@ -76,7 +76,7 @@ services:
     networks:
       - default
       - db
-      - apps-bruder
+      - apps-maxim
     depends_on:
       t3-code-maxim-postgres:
         condition: service_healthy
@@ -86,8 +86,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2'
-          memory: 2G
+          cpus: '1.5'
+          memory: 1536M
           pids: 1000
 
   t3-code-maxim-postgres:
@@ -106,7 +106,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 512M
+          memory: 384M
 
 networks:
   frontend:
@@ -117,5 +117,5 @@ networks:
   db:
     internal: true
   # Traefik and the apps container. Created by ../traefik.
-  apps-bruder:
+  apps-maxim:
     external: true

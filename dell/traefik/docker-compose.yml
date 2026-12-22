@@ -31,8 +31,9 @@ services:
     - "host.docker.internal:host-gateway"
     networks:
     - frontend
+    - apps-own
     - apps-papa
-    - apps-bruder
+    - apps-maxim
     deploy:
       resources:
         limits:
@@ -44,8 +45,10 @@ services:
 networks:
   frontend:
     external: true
-  # The ways to Dad's and Maxim's apps (../family-apps). Keep other containers out: they would skip the Pocket ID check.
+  # The ways to the apps containers (../family-apps). Keep other containers out: they would skip the Pocket ID check.
+  apps-own:
+    name: apps-own
   apps-papa:
     name: apps-papa
-  apps-bruder:
-    name: apps-bruder
+  apps-maxim:
+    name: apps-maxim
