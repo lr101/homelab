@@ -23,7 +23,7 @@ services:
       - traefik.http.routers.kassensturz.entrypoints=websecure
       - traefik.http.routers.kassensturz.tls=true
       - traefik.http.routers.kassensturz.tls.certresolver=cloudflare
-      - traefik.http.routers.kassensturz.middlewares=oidc-auth@file
+      - traefik.http.routers.kassensturz.middlewares=oidc-auth-kassensturz@file
       - traefik.http.routers.kassensturz.service=kassensturz
       - traefik.http.services.kassensturz.loadbalancer.server.port=3000
     annotations:
