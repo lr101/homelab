@@ -2,15 +2,22 @@ name: immich
 services:
   immich-server:
     container_name: immich_server
-    image: ghcr.io/immich-app/immich-server:release
+    image: ghcr.io/immich-app/immich-server:v4
     extends:
       file: hwaccel.transcoding.yml
-      service: nvenc
+      service: quicksync
     volumes:
+    # Kept at the legacy path: all asset paths in the DB use /usr/src/app/upload.
+    # Moving to /data would require Immich's media-location migration first.
     - ${UPLOAD_LOCATION}:/usr/src/app/upload
+    # Ephemeral cache (v4+), local NVMe; can be deleted/re-downloaded
+    - ./cache:/cache
     - /etc/localtime:/etc/localtime:ro
     env_file:
     - .env
+    environment:
+      # Pin explicitly so the image's anonymous /data volume is never auto-detected
+      IMMICH_MEDIA_LOCATION: /usr/src/app/upload
     depends_on:
     - redis
     - database
@@ -37,14 +44,14 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2.5'
+          cpus: '3.5'
           memory: 3G
         reservations:
           cpus: '1.5'
           memory: 2G
   immich-machine-learning:
     container_name: immich_machine_learning
-    image: ghcr.io/immich-app/immich-machine-learning:release
+    image: ghcr.io/immich-app/immich-machine-learning:v4
     volumes:
     - model-cache:/cache
     env_file:
@@ -62,7 +69,7 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '1'
+          cpus: '4'
           memory: 2G
         reservations:
           cpus: '0.5'
@@ -86,7 +93,8 @@ services:
           memory: 512M
   database:
     container_name: immich_postgres
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0
+    # -upgrade variant: performs/keeps PG major upgrades in place (cluster lives in ${DB_DATA_LOCATION}/19)
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade
     labels:
     - com.centurylinklabs.watchtower.enable=true
     annotations:
@@ -111,7 +119,7 @@ services:
           cpus: '0.5'
           memory: 512M
   immich-kiosk:
-    image: ghcr.io/damongolding/immich-kiosk:latest
+    image: ghcr.io/damongolding/immich-kiosk:0.48.1
     container_name: immich-kiosk
     tty: true
     env_file: kiosk.env
