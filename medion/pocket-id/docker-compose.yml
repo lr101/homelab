@@ -1,6 +1,9 @@
 services:
   pocket-id:
-    image: ghcr.io/pocket-id/pocket-id:v2
+    # pinned to the major version: watchtower picks up v3.x, never an unplanned major upgrade
+    image: ghcr.io/pocket-id/pocket-id:v3
+    # v3 image is distroless and no longer uses PUID/PGID; run as the owner of ./data and ./cache
+    user: "1000:1000"
     restart: unless-stopped
     env_file: .env
     annotations:
@@ -8,6 +11,7 @@ services:
     - de.lr-projects.sso=false
     volumes:
     - ./data:/app/data
+    - ./cache:/app/cache
     healthcheck:
       test:
       - CMD
