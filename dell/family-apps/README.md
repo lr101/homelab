@@ -35,6 +35,8 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 - **Builds see no live data:** they run as another system user, without the database login and data folder, and cannot
   connect to running apps. They do get the app's settings.
 - **Backups:** daily, and before every deploy or change to the data. The last 7 of each kind are kept.
+- **Deleting an app** drops its database at once and keeps a last backup and the log for 7 days for recovery, then
+  removes them too, so nothing of the app is left afterwards.
 
 | File | Purpose |
 | :--- | :--- |

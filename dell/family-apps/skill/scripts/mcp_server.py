@@ -113,7 +113,7 @@ TOOLS = {
                  + ASK,
                        {"name": NAME, "reason": REASON, "backup": TEXT}, ["name", "reason", "backup"], DESTROY,
                        lambda a: ["restore", reason(a), "--", a["name"], a["backup"]]),
-    "delete_app": ("Remove the app. A last backup stays on the server. Only if the user asked for it."
+    "delete_app": ("Remove the app. A last backup is kept for 7 days, then everything is removed. Only if the user asked for it."
                  + ASK,
                    {"name": NAME, "reason": REASON, "confirm": text("The name again")}, ["name", "reason", "confirm"], DESTROY,
                    lambda a: ["delete", reason(a), f"--confirm={a['confirm']}", "--", a["name"]]),

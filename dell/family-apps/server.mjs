@@ -29,6 +29,7 @@ const BUILD_SECONDS = 15 * 60;
 const KEEP_RELEASES = 3;
 const KEEP_BACKUPS = 7; // of each kind
 const DAY = 24 * 3600 * 1000;
+const KEEP_DELETED = 7 * DAY; // the backups and log of a deleted app are purged this long after deletion
 const NOBODY = 65534; // Caddy
 const BUILDER = 65532; // builds: no access to any app's data, settings files or processes
 const READER = 65533; // psql for approved reading: no access to any file or app
@@ -61,7 +62,7 @@ const runAs = uid => (isRoot ? { uid, gid: uid } : {});
 // ---- state -------------------------------------------------------------------------------------------------------
 
 const STATE = at('state.json');
-let state = { nextUid: 20000, apps: {} };
+let state = { nextUid: 20000, apps: {}, deleted: {} }; // deleted: name -> when it was deleted (ms), until cleaned up
 
 function saveState(next) {
   fs.writeFileSync(`${STATE}.new`, JSON.stringify(next, null, 2), { mode: 0o600 });
@@ -461,7 +462,11 @@ async function deploy(name, archive, options, log) {
     throw new UserError(`${name} is already the name of another app. Choose another name, or pass --update to replace `
       + 'that app (its data stays).');
   }
-  if (!existing) saveState({ ...state, nextUid: state.nextUid + 1 });
+  if (!existing) {
+    if (state.deleted?.[name]) removeLeftovers(name); // a reused name must not inherit the old app's backups or log
+    const { [name]: _gone, ...deleted } = state.deleted ?? {};
+    saveState({ ...state, nextUid: state.nextUid + 1, deleted });
+  }
   const app = existing ? structuredClone(existing) : { uid: state.nextUid - 1, env: {}, createdAt: stamp() };
   app.id = options.id ?? app.id ?? crypto.randomUUID();
   app.release = app.updatedAt = stamp();
@@ -573,12 +578,33 @@ async function restore(name, id, log) {
 }
 
 async function dailyBackups() {
+  cleanupDeletedApps();
   for (const [name, app] of Object.entries(state.apps)) {
     const last = backupsOf(name).filter(b => b.endsWith('_daily')).at(-1);
     if (last && fs.statSync(at('backups', name, last)).ctimeMs > Date.now() - DAY) continue;
     await enqueue(() => state.apps[name] && backup(name, app, 'daily'))
       .catch(error => console.error(`Backup of ${name}:`, error));
   }
+}
+
+/** Removes everything a deleted app left behind for recovery: its backups folder and its log. */
+function removeLeftovers(name) {
+  fs.rmSync(at('backups', name), { recursive: true, force: true });
+  for (const file of [`${name}.log`, `${name}.log.1`]) fs.rmSync(at('logs', file), { force: true });
+}
+
+/** A week after an app was deleted, purge its leftovers. Its database was already dropped at deletion. */
+function cleanupDeletedApps() {
+  const deleted = { ...state.deleted };
+  let changed = false;
+  for (const [name, when] of Object.entries(deleted)) {
+    if (when > Date.now() - KEEP_DELETED) continue;
+    removeLeftovers(name);
+    delete deleted[name];
+    changed = true;
+    console.log(`Purged the leftovers of the deleted app ${name}.`);
+  }
+  if (changed) saveState({ ...state, deleted });
 }
 
 // ---- commands ----------------------------------------------------------------------------------------------------
@@ -621,6 +647,7 @@ const ACTIONS = {
     const kept = await backup(name, app, 'deleted');
     const next = structuredClone(state);
     delete next.apps[name];
+    next.deleted = { ...next.deleted, [name]: Date.now() };
     await pointCaddy(next.apps);
     await stop(running.get(name));
     running.delete(name);
@@ -629,7 +656,7 @@ const ACTIONS = {
     for (const [id, request] of requests) if (request.name === name) requests.delete(id);
     if (app.dbPassword) await dropDb(name);
     for (const part of ['releases', 'builds', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
-    if (kept) log(`Its data is kept on the server as backup ${kept}\n`);
+    if (kept) log(`Its data is kept on the server as backup ${kept}, then removed 7 days after deletion.\n`);
   },
 };
 
@@ -886,6 +913,7 @@ for (const address of new Set([API_IP, '127.0.0.1'])) { // the second one is for
   server.listen(API_PORT, address);
 }
 console.log(`Ready: ${Object.keys(state.apps).length} apps on ${DOMAIN}`);
+cleanupDeletedApps(); // and again every hour inside dailyBackups
 setInterval(dailyBackups, 3600 * 1000);
 setTimeout(dailyBackups, 60_000);
 
