@@ -12,7 +12,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { languageOf, listPage, messagePage, requestPage } from './approval-page.mjs';
+import { CONTENT_POLICY, languageOf, listPage, messagePage, requestPage } from './approval-page.mjs';
 
 const ROOT = process.env.APPS_ROOT ?? '/srv/apps';
 const DOMAIN = process.env.APPS_DOMAIN;
@@ -700,12 +700,12 @@ function checkApproval(name, action, body) {
 
   const known = [...requests].find(([, r]) => r.name === name && JSON.stringify(r.what) === JSON.stringify(what));
   let id = known?.[0];
-  if (known?.[1].status === 'approved') {
+  if (known?.[1].status === 'approved' && !reads) {
     requests.delete(id);
     return audit(`used once ${record}`);
   }
   if (known?.[1].status === 'refused') throw new UserError('The user refused this. Do not ask again or look for another way.');
-  if (!known) {
+  if (known?.[1].status !== 'pending') {
     const { reason } = body;
     need(typeof reason === 'string' && reason.trim().length > 4 && reason.trim().length <= 200, 'Say in one short sentence, at most 200 characters, why you need this (reason).');
     need([...requests.values()].filter(r => r.status === 'pending').length < 20, 'Too many open requests. Wait for the user.');
@@ -714,15 +714,14 @@ function checkApproval(name, action, body) {
     audit(`asked ${record}`);
   }
   const url = `https://${hostOf(APPROVE)}/${id}`;
-  throw new ApprovalNeeded(`This can show or change live data, so the user has to approve it: ${url}\n`
-    + 'Give them this link, stop, and repeat the same command after they say they approved it.', url);
+  throw new ApprovalNeeded(`This can show or change live data, so the user has to approve it: ${url}`, url);
 }
 
 async function approvalPage(req, res) {
   const lang = languageOf(req);
   const page = (status, html) => res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin',
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'content-security-policy': CONTENT_POLICY,
   }).end(html);
   const id = req.url.slice(1);
   const request = requests.get(id);
@@ -739,10 +738,12 @@ async function approvalPage(req, res) {
     audit(`${decision} ${request.name}: ${JSON.stringify(request.what)}`);
     if (decision === 'allow' && request.reads) {
       const [kind, url] = request.what;
+      const until = Date.now() + WINDOW;
       if (!windows.has(request.name)) windows.set(request.name, new Map());
-      windows.get(request.name).set(url ?? 'all', Date.now() + WINDOW);
-      requests.delete(id);
-      if (kind === 'all') for (const [other, r] of requests) if (r.reads && r.name === request.name) requests.delete(other);
+      windows.get(request.name).set(url ?? 'all', until);
+      for (const r of requests.values()) {
+        if (r === request || (kind === 'all' && r.reads && r.name === request.name)) Object.assign(r, { status: 'approved', until });
+      }
     } else {
       request.status = decision === 'deny' ? 'refused' : 'approved';
       request.until = Date.now() + WINDOW;
@@ -814,6 +815,12 @@ async function api(req, res) {
   // Apps run in this container too. Only the T3 container may send commands.
   if (req.socket.remoteAddress === req.socket.localAddress && !process.env.APPS_TEST) return json(403, { error: 'Forbidden' });
   if (url.pathname === '/apps') return json(200, { domain: DOMAIN, apps: Object.entries(state.apps).map(describe) });
+
+  const [, asked] = url.pathname.match(/^\/approvals\/(\w+)$/) ?? [];
+  if (asked) {
+    const request = requests.get(asked);
+    return json(200, { status: request?.until > Date.now() ? request.status : 'gone' });
+  }
 
   const [, name, action] = url.pathname.match(/^\/apps\/([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)(?:\/([a-z]+))?$/) ?? [];
   if (!name) return json(400, { error: 'Names have 1 to 40 lowercase letters, digits or hyphens.' });

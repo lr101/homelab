@@ -34,14 +34,17 @@ do nothing at first and print a link instead.
 2. Give a reason the user understands, in their language: one short sentence, at most 200 characters.
    The user does not see SQL, so for `sql --write` the reason must say exactly which data changes. Read as little as
    possible, for example a count or single columns instead of `SELECT *`.
-3. Give the user the link and end your turn. They open it in their own browser, never in a browser you control. Never open
-   the link yourself.
-4. Repeat exactly the same command when they say they approved it. What they approve:
+3. Give the user the link in a message they can see. They open it in their own browser, never in a browser you control.
+   Never open the link yourself.
+4. Notice the decision yourself: run the `wait` command that is printed with the link. It ends when they have decided. If a
+   background command wakes you up when it ends, start it in the background and end your turn with the link. Otherwise send
+   the link first, for example with a tool that shows a message, then run it with a long timeout, and again if it is cut off.
+5. When it says approved, repeat exactly the same command. What they approve:
    - `fetch`: only this exact path, for 1 hour. Prefer this when one page is enough.
    - `logs`, `sql` and `fetch --all`: reading everything in that app for 1 hour, so all pages, read-only SQL and the logs.
    - `sql --write`, `restore`, `delete`: exactly this command, once.
-5. If they refuse, accept it. Never get at live data another way, such as deploying code that prints, sends or shows it.
-6. Do not repeat personal data in your answer or write it to files unless the user asked for exactly that.
+6. If they refuse, accept it. Never get at live data another way, such as deploying code that prints, sends or shows it.
+7. Do not repeat personal data in your answer or write it to files unless the user asked for exactly that.
 
 ## Rules that keep apps working
 

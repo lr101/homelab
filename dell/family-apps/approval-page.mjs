@@ -1,5 +1,7 @@
-// The page on which the user approves what an agent wants to do with live data. No scripts, no external files.
+// The page on which the user approves what an agent wants to do with live data. No external files.
 // Light or dark follows the browser. The accent is muted blue for reading, red for changing or deleting, green when approved.
+
+import crypto from 'node:crypto';
 
 const TEXTS = {
   en: {
@@ -9,7 +11,7 @@ const TEXTS = {
     write: { ask: 'Change data?', allow: 'Change', access: ['Database', 'Backed up first'] },
     restore: { ask: 'Replace data?', allow: 'Replace', access: ['All data', 'Backed up first'], from: 'With backup from' },
     delete: { ask: 'Delete app?', allow: 'Delete', access: ['App and all data', 'Last backup is kept'] },
-    approved: 'Approved', approvedHint: 'Tell your agent to continue.', refused: 'Refused',
+    approved: 'Approved', approvedHint: 'Your agent continues.', refused: 'Refused',
     waiting: 'Waiting for you', none: 'Nothing to approve',
     gone: 'No longer valid', goneHint: 'Your agent can ask again.', failed: 'That did not work', failedHint: 'Open the link again.',
   },
@@ -20,7 +22,7 @@ const TEXTS = {
     write: { ask: 'Daten ändern?', allow: 'Ändern', access: ['Datenbank', 'Wird vorher gesichert'] },
     restore: { ask: 'Daten ersetzen?', allow: 'Ersetzen', access: ['Alle Daten', 'Wird vorher gesichert'], from: 'Durch Sicherung vom' },
     delete: { ask: 'App löschen?', allow: 'Löschen', access: ['App und alle Daten', 'Letzte Sicherung bleibt'] },
-    approved: 'Freigegeben', approvedHint: 'Sag deinem Agenten Bescheid.', refused: 'Abgelehnt',
+    approved: 'Freigegeben', approvedHint: 'Dein Agent macht weiter.', refused: 'Abgelehnt',
     waiting: 'Wartet auf dich', none: 'Nichts freizugeben',
     gone: 'Nicht mehr gültig', goneHint: 'Dein Agent kann neu fragen.', failed: 'Das hat nicht geklappt', failedHint: 'Öffne den Link noch einmal.',
   },
@@ -58,6 +60,7 @@ dd ul{padding-left:1.125rem}dd li{margin-top:.25rem}dd li::marker{color:var(--so
 .app{font-weight:600}code{font:.9375rem ui-monospace,monospace}
 form{margin-top:1.5rem;display:grid;gap:.625rem}
 button{font:inherit;font-weight:550;min-height:2.875rem;padding:.5rem 1rem;border-radius:.625rem;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;transition:background-color .15s}
+button:disabled{opacity:.6;cursor:default}
 button:hover{background:var(--well)}
 .main{background:var(--fill);border-color:transparent;color:#fff}.main:hover{background:color-mix(in oklch,var(--fill),black 15%)}
 :focus-visible{outline:2px solid var(--tone);outline-offset:2px}
@@ -67,12 +70,34 @@ li b{display:block;font-weight:600;overflow-wrap:anywhere}li span{display:block;
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}*{transition:none!important}}
 `;
 
+// Shows the answer in place instead of as another page, so that going back leads to where the user came from.
+const SCRIPT = `
+document.addEventListener('submit', async event => {
+  event.preventDefault();
+  const body = new URLSearchParams({ decision: event.submitter.value });
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
+  try {
+    const answer = await fetch(location.href, { method: 'POST', body });
+    if (!answer.headers.get('content-type')?.startsWith('text/html')) throw new Error();
+    const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    document.documentElement.replaceWith(page.documentElement);
+  } catch { location.reload(); }
+});
+document.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (link) { event.preventDefault(); location.replace(link.href); }
+});
+`;
+
+export const CONTENT_POLICY = `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${
+  crypto.createHash('sha256').update(SCRIPT).digest('base64')}'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`;
+
 const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function document(lang, tone, icon, title, hint, content = '') {
   return `<!doctype html><html lang="${lang}" class="${tone}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${title}</title><style>${STYLE}</style><body><main class="card">
-<header><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[icon]}</svg><h1>${title}</h1>${hint ? `<p>${hint}</p>` : ''}</header>${content}</main>`;
+<header><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[icon]}</svg><h1>${title}</h1>${hint ? `<p>${hint}</p>` : ''}</header>${content}</main><script>${SCRIPT}</script>`;
 }
 
 export const languageOf = req => (/^de\b/i.test(req.headers['accept-language'] ?? '') ? 'de' : 'en');
