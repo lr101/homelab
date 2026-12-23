@@ -19,7 +19,10 @@ available, read it before the first deploy. In short:
 - When you finish a small app or website that has no home yet, offer to put it online. Never deploy without a yes.
 - Call list_apps first. Use a new name for a new app. Replace, restore, delete or change the data of an app only if the
   user clearly asked for that app, and say first what will be lost.
-- Test locally, deploy, then check with open_page and app_logs. If a new version is broken, roll back first.
+- Pages, logs and the database of an app can contain personal data. The tools for them need a reason and return a link:
+  give it to the user and stop. Repeat the same call after they approved it. Never look for a way around this.
+- Test locally with made-up data, then deploy. The deploy itself checks that the app answers. If a new version is broken,
+  roll back first.
 - Apps listen on PORT, store files in DATA_DIR, and use PostgreSQL through DATABASE_URL.
 - Between versions, only add tables and columns: the old version still uses them, and a rollback does not undo them."""
 
@@ -33,6 +36,14 @@ def text(description):
 
 def flag(description):
     return {**FLAG, "description": description}
+
+
+REASON = {"type": "string", "description": "One sentence for the user: why you need this"}
+ASK = " Needs the user's approval: returns a link for them first."
+
+
+def reason(a):
+    return f"--reason={a['reason']}"
 
 
 def deploy(a):
@@ -74,29 +85,35 @@ TOOLS = {
          "update": flag("Replace an app that came from another folder. Only if the user asked for that")},
         ["folder"], CHANGE, deploy),
     "app_status": ("Link, state, versions, backups and names of settings.", {"name": NAME}, ["name"], READ, simple("status")),
-    "app_logs": ("What the app printed.", {"name": NAME, "lines": {"type": "integer"}}, ["name"], READ,
-                 lambda a: ["logs", f"--lines={int(a.get('lines', 100))}", "--", a["name"]]),
-    "open_page": ("Load a page of the app without the sign-in, to check that it works.",
-                  {"name": NAME, "path": text("Default /")}, ["name"], READ,
-                  lambda a: ["fetch", "--", a["name"], a.get("path", "/")]),
+    "app_logs": ("What the app printed."
+                 + ASK, {"name": NAME, "reason": REASON, "lines": {"type": "integer"}}, ["name", "reason"], READ,
+                 lambda a: ["logs", reason(a), f"--lines={int(a.get('lines', 100))}", "--", a["name"]]),
+    "open_page": ("Load a page of the app without the sign-in, to check that it works."
+                 + ASK,
+                  {"name": NAME, "reason": REASON, "path": text("Default /")}, ["name", "reason"], READ,
+                  lambda a: ["fetch", reason(a), "--", a["name"], a.get("path", "/")]),
     "rollback_app": ("Go back to the previous version. Data is not changed.", {"name": NAME}, ["name"], CHANGE, simple("rollback")),
     "restart_app": ("Restart the app, or switch it on again.", {"name": NAME}, ["name"], CHANGE, simple("restart")),
     "stop_app": ("Switch the app off. Its data is kept.", {"name": NAME}, ["name"], CHANGE, simple("stop")),
     "change_settings": ("Change environment variables and restart the app.",
                         {"name": NAME, "set": {"type": "object", "additionalProperties": TEXT},
                          "unset": {"type": "array", "items": TEXT}}, ["name"], CHANGE, settings),
-    "read_database": ("Run SQL on the app's live database, read-only.", {"name": NAME, "sql": TEXT}, ["name", "sql"], READ,
-                      lambda a: ["sql", "--", a["name"], a["sql"]]),
-    "change_database": ("Change the app's live data with SQL. Takes a backup first. Only if the user asked for it.",
-                        {"name": NAME, "sql": TEXT}, ["name", "sql"], DESTROY,
-                        lambda a: ["sql", "--write", "--", a["name"], a["sql"]]),
+    "read_database": ("Run SQL on the app's live database, read-only."
+                 + ASK, {"name": NAME, "reason": REASON, "sql": TEXT}, ["name", "reason", "sql"], READ,
+                      lambda a: ["sql", reason(a), "--", a["name"], a["sql"]]),
+    "change_database": ("Change the app's live data with SQL. Takes a backup first. Only if the user asked for it."
+                 + ASK,
+                        {"name": NAME, "reason": REASON, "sql": TEXT}, ["name", "reason", "sql"], DESTROY,
+                        lambda a: ["sql", reason(a), "--write", "--", a["name"], a["sql"]]),
     "backup_app": ("Back up the app's data now.", {"name": NAME}, ["name"], CHANGE, simple("backup")),
-    "restore_backup": ("Replace all data of the app with a backup listed by app_status. Only if the user asked for it.",
-                       {"name": NAME, "backup": TEXT}, ["name", "backup"], DESTROY,
-                       lambda a: ["restore", "--", a["name"], a["backup"]]),
-    "delete_app": ("Remove the app. A last backup stays on the server. Only if the user asked for it.",
-                   {"name": NAME, "confirm": text("The name again")}, ["name", "confirm"], DESTROY,
-                   lambda a: ["delete", f"--confirm={a['confirm']}", "--", a["name"]]),
+    "restore_backup": ("Replace all data of the app with a backup listed by app_status. Only if the user asked for it."
+                 + ASK,
+                       {"name": NAME, "reason": REASON, "backup": TEXT}, ["name", "reason", "backup"], DESTROY,
+                       lambda a: ["restore", reason(a), "--", a["name"], a["backup"]]),
+    "delete_app": ("Remove the app. A last backup stays on the server. Only if the user asked for it."
+                 + ASK,
+                   {"name": NAME, "reason": REASON, "confirm": text("The name again")}, ["name", "reason", "confirm"], DESTROY,
+                   lambda a: ["delete", reason(a), f"--confirm={a['confirm']}", "--", a["name"]]),
     "wait": ("Wait for a command that was still running.", {"job": TEXT}, ["job"], READ, None),
 }
 
@@ -141,7 +158,7 @@ def call(tool, arguments):
     if job.reader.is_alive():
         return f"{output}\nStill running. Call wait with job {job.id}. Do not start it again.", False
     jobs.pop(job.id, None)
-    return output or "Done", job.process.returncode != 0
+    return output or "Done", job.process.returncode not in (0, 3)  # 3: needs approval
 
 
 def answer(request):

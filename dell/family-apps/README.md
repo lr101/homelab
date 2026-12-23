@@ -25,6 +25,9 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 - **Broken versions do not go online:** a new version is built and started next to the old one, and replaces it only if
   it answers. Agents cannot change files of running apps.
 - **Each app is separate:** own system user, own data folder, own database and login. T3 has no database password.
+- **Live data needs approval:** an agent that wants to load a page, read logs, use the database, restore a backup or delete
+  an app gets a link to `https://approve.<papa|maxim|apps>.dell.lr-projects.de`. There, the user signs in with Pocket ID,
+  sees what the agent wants and why, and decides. `apps-data/approvals.log` records this.
 - **Backups:** daily, and before every deploy or change to the data. The last 7 of each kind are kept.
 
 | File | Purpose |
@@ -66,6 +69,13 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 The skill's commands are also available as MCP tools, which show agents which of them change data. Each T3 container adds
 the server `family-apps` to Claude Code and Codex when it starts (`../t3-code/entrypoint.sh`). It appears in new threads.
 It runs in the T3 container because it reads the app's folder there.
+
+## What the approval does not stop
+
+- **Deploys need no approval, and deployed code can use the app's data.** An agent that ignores its rules could deploy code
+  that sends data somewhere.
+- **Do not sign in to Pocket ID in T3's built-in browser.** Agents can use that browser and approve their own requests.
+- Everyone in the group of an app address can approve requests for those apps.
 
 ## Good to know
 

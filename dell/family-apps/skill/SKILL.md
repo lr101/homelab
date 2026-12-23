@@ -13,14 +13,32 @@ A="python3 $HOME/.agents/skills/deploy-app/scripts/apps.py"
 $A deploy FOLDER --name shopping-list    # first time; later just: $A deploy FOLDER
 $A list
 $A status NAME          # link, versions, backups, names of settings
-$A logs NAME
-$A fetch NAME /path     # load a page without the sign-in
 $A rollback NAME        # previous version; does not change data
 $A restart NAME
+
+# These need the user's approval, see below
+$A logs NAME --reason "..."
+$A fetch NAME /path --reason "..."     # load a page without the sign-in
+$A sql NAME "SELECT ..." --reason "..."
 ```
 
 Most users are not developers. Do the technical work yourself, speak their language, and answer with the link instead of
 build details.
+
+## Live data needs the user's approval
+
+Pages, logs and the database of an online app can contain personal data. So `fetch`, `logs`, `sql`, `restore` and `delete`
+do nothing at first and print a link instead.
+
+1. Before asking, try without live data: deploy output, `status`, and running the app locally with made-up data.
+2. Give a reason the user understands, in their language: what you want to look at and why. Ask for as little as possible,
+   for example a count or single columns instead of `SELECT *`.
+3. Give the user the link and end your turn. They open it in their own browser, never in a browser you control. Never open
+   the link yourself.
+4. Repeat exactly the same command when they say they approved it. An approval counts once and for 15 minutes; the user can
+   also allow all reading in that app for 15 minutes.
+5. If they refuse, accept it. Never get at live data another way, such as deploying code that prints, sends or shows it.
+6. Do not repeat personal data in your answer or write it to files unless the user asked for exactly that.
 
 ## Rules that keep apps working
 
@@ -34,8 +52,8 @@ build details.
 4. **Read the result.** `deploy` starts the new version next to the old one and switches only if it answers. If it fails,
    the old version is still online: fix the cause and deploy again. Do not work around the check, for example with a
    `--health` page that always succeeds.
-5. **Check after each deploy** with `$A fetch NAME` and `$A logs NAME`. If something is broken, run `$A rollback NAME`
-   first and look for the cause afterwards.
+5. **Do not open the app after each deploy.** `deploy` has already checked that it answers. Ask the user to have a look. If
+   something is broken, run `$A rollback NAME` first and look for the cause afterwards.
 6. **Change the database carefully.** For a moment, the old and new version use it together, and a rollback does not undo
    changes to it. So only add tables and columns. Remove or rename in a later deploy, when nothing uses the old ones.
 7. **Leave other apps alone.** A task about one app never needs changes to another.
@@ -53,7 +71,7 @@ online. Never deploy without a yes. Do not offer it for projects that are alread
 
 ## Database and settings
 
-- `$A sql NAME "SELECT ..."` reads the live database. Changes need `--write`, which takes a backup first.
+- `$A sql` reads the live database. Changes need `--write`, which takes a backup first. Both need approval.
 - Set secrets with `$A env NAME --file FILE` or `--set KEY=VALUE`, and do not repeat them in your answer.
 
 ## Backups

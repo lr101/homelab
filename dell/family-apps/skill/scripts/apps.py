@@ -62,6 +62,9 @@ def change(path, body=None, headers=None):
         result = json.loads(last)
     except ValueError:
         fail("the connection broke off. Check with: list")
+    if result.get("approval"):
+        print(f"APPROVAL NEEDED. {result['error']}", flush=True)
+        sys.exit(3)
     if not result["ok"]:
         fail(result["error"])
 
@@ -145,17 +148,7 @@ def deploy(args):
 
 def fetch(args):
     """The page as the app sends it, without the sign-in."""
-    app = get(f"/apps/{args.name}")
-    url = urllib.parse.urlsplit(SERVER)
-    port = int(os.environ.get("APPS_WEB_PORT", 8080))
-    connection = http.client.HTTPConnection(url.hostname, port, timeout=30)
-    connection.request("GET", args.path, headers={
-        "Host": urllib.parse.urlsplit(app["url"]).hostname, "X-Forwarded-Proto": "https"})
-    response = connection.getresponse()
-    print(f"Status {response.status}, {response.getheader('content-type')}")
-    print(response.read(args.bytes).decode(errors="replace"))
-    if response.status >= 400:
-        sys.exit(1)
+    change(f"/apps/{args.name}/fetch", {"path": args.path, "bytes": args.bytes, "reason": args.reason})
 
 
 def show_list(_):
@@ -174,15 +167,19 @@ def show_status(args):
 
 
 def sql(args):
-    change(f"/apps/{args.name}/sql", {"sql": args.sql if args.sql != "-" else sys.stdin.read(), "write": args.write})
+    change(f"/apps/{args.name}/sql", {"sql": args.sql if args.sql != "-" else sys.stdin.read(), "write": args.write,
+                                       "reason": args.reason})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True, metavar="COMMAND")
 
-    def command(name, action, text, app=True):
+    def command(name, action, text, app=True, approval=False):
+        text += " [needs the user's approval]" if approval else ""
         sub = commands.add_parser(name, help=text, description=text)
+        if approval:
+            sub.add_argument("--reason", required=True, help="one sentence for the user: why you need this")
         if app:
             sub.add_argument("name")
         sub.set_defaults(action=action)
@@ -202,27 +199,28 @@ def main():
     command("list", show_list, "all apps", app=False)
     command("status", show_status, "state, link, versions, backups and names of settings")
     command("capabilities", lambda _: print(CAPABILITIES.read_text()), "what can run and how it connects", app=False)
-    sub = command("logs", lambda a: print(send("GET", f"/apps/{a.name}/logs?lines={a.lines}").read().decode()), "output of the app")
+    sub = command("logs", lambda a: change(f"/apps/{a.name}/logs", {"lines": a.lines, "reason": a.reason}), "output of the app", approval=True)
     sub.add_argument("--lines", type=int, default=100)
-    sub = command("fetch", fetch, "load a page of the app without the sign-in")
+    sub = command("fetch", fetch, "load a page of the app without the sign-in", approval=True)
     sub.add_argument("path", nargs="?", default="/")
     sub.add_argument("--bytes", type=int, default=3000)
     for name, text in {"start": "switch on", "restart": "stop and start again", "stop": "switch off; data is kept",
                        "rollback": "go back to the previous version; data is not changed",
                        "backup": "back up the data now"}.items():
         command(name, lambda a, n=name: (change(f"/apps/{a.name}/{'start' if n == 'restart' else n}"), print("Done")), text)
-    sub = command("restore", lambda a: (change(f"/apps/{a.name}/restore", {"id": a.backup}), print("Done")),
-                  "replace the data with a backup listed by status")
+    sub = command("restore", lambda a: (change(f"/apps/{a.name}/restore", {"id": a.backup, "reason": a.reason}), print("Done")),
+                  "replace the data with a backup listed by status", approval=True)
     sub.add_argument("backup")
     sub = command("env", lambda a: (change(f"/apps/{a.name}/env", {"set": settings(a.set or [], a.file), "unset": a.unset or []}),
                                     print("Done")), "change settings and restart")
     sub.add_argument("--set", action="append", metavar="KEY=VALUE")
     sub.add_argument("--file", metavar="FILE")
     sub.add_argument("--unset", action="append", metavar="KEY")
-    sub = command("sql", sql, "run SQL on the app's live database; read-only without --write")
+    sub = command("sql", sql, "run SQL on the app's live database; read-only without --write", approval=True)
     sub.add_argument("sql", help="the statement, or - to read it from standard input")
     sub.add_argument("--write", action="store_true", help="allow changes; takes a backup first")
-    sub = command("delete", lambda a: (change(f"/apps/{a.name}/delete", {"confirm": a.confirm}), print("Deleted")), "remove the app")
+    sub = command("delete", lambda a: (change(f"/apps/{a.name}/delete", {"confirm": a.confirm, "reason": a.reason}), print("Deleted")),
+                  "remove the app", approval=True)
     sub.add_argument("--confirm", required=True, metavar="NAME", help="the name again")
 
     args = parser.parse_args()
