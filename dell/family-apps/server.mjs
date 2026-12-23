@@ -1,13 +1,18 @@
 // Runs one person's apps: builds uploads, starts them, checks them, and points Caddy at them.
-// Port 8080 serves the apps (Traefik checks Pocket ID first). Port 9000 takes commands from the owner's T3 container.
+// Port 8080 serves the apps and the approval page, only to Traefik (which checks Pocket ID first). Port 9000 takes commands,
+// only from the owner's T3 container. Commands that show or change live data wait until someone approves them on that page.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+
+import { languageOf, listPage, messagePage, requestPage } from './approval-page.mjs';
 
 const ROOT = process.env.APPS_ROOT ?? '/srv/apps';
 const DOMAIN = process.env.APPS_DOMAIN;
@@ -24,16 +29,30 @@ const BUILD_SECONDS = 15 * 60;
 const KEEP_RELEASES = 3;
 const KEEP_BACKUPS = 7; // of each kind
 const DAY = 24 * 3600 * 1000;
-const NOBODY = 65534;
+const NOBODY = 65534; // Caddy
+const BUILDER = 65532; // builds: no access to any app's data, settings files or processes
+const READER = 65533; // psql for approved reading: no access to any file or app
+const CONFINE = new URL('confine.py', import.meta.url).pathname;
 const isRoot = process.getuid() === 0; // false only in tests
 
-if (!DOMAIN || !PG.PGHOST || !PG.PGPASSWORD) {
-  console.error('APPS_DOMAIN, PGHOST and POSTGRES_PASSWORD must be set');
+if (!DOMAIN || !PG.PGHOST || !PG.PGPASSWORD || !process.env.APPS_WEB_HOST || !process.env.APPS_API_HOST) {
+  console.error('APPS_DOMAIN, APPS_WEB_HOST, APPS_API_HOST, PGHOST and POSTGRES_PASSWORD must be set');
+  process.exit(1);
+}
+
+// This container's own addresses: one in the network with Traefik, one in the network with T3.
+const { address: WEB_IP } = await dns.lookup(process.env.APPS_WEB_HOST, 4);
+const { address: API_IP } = await dns.lookup(process.env.APPS_API_HOST, 4);
+const WEB_CIDR = process.env.APPS_WEB_CIDR // set only in tests
+  ?? Object.values(os.networkInterfaces()).flat().find(i => i.address === WEB_IP)?.cidr;
+if (!WEB_CIDR || WEB_IP === API_IP) {
+  console.error('APPS_WEB_HOST and APPS_API_HOST must be names of this container in two different networks');
   process.exit(1);
 }
 
 class UserError extends Error {}
 const at = (...parts) => path.join(ROOT, ...parts);
+const APPROVE = 'approve'; // approve.<domain> is the approval page, so no app can have this name
 const releaseDir = (name, release) => at('releases', name, release);
 const hostOf = name => `${name}.${DOMAIN}`;
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
@@ -101,6 +120,7 @@ function run(command, args, { log, input, seconds = 600, env = {}, ...options } 
 // ---- databases ---------------------------------------------------------------------------------------------------
 
 const dbName = name => `app_${name.replaceAll('-', '_')}`;
+const readerName = name => `ro_${dbName(name)}`;
 const admin = sql => run('psql', ['-XAtq', '-v', 'ON_ERROR_STOP=1', '-c', sql], { env: PG });
 const appPg = (name, app) => ({ ...PG, PGUSER: dbName(name), PGPASSWORD: app.dbPassword, PGDATABASE: dbName(name) });
 
@@ -118,6 +138,18 @@ async function createDb(name, app) {
 async function dropDb(name) {
   await admin(`DROP DATABASE IF EXISTS ${dbName(name)} WITH (FORCE)`);
   await admin(`DROP ROLE IF EXISTS ${dbName(name)}`);
+  await admin(`DROP ROLE IF EXISTS ${readerName(name)}`);
+}
+
+/** A login that can only read. The app's own login could switch a read-only session back to writing. */
+async function readerPg(name) {
+  const role = readerName(name);
+  const password = crypto.randomBytes(24).toString('hex');
+  const exists = (await admin(`SELECT 1 FROM pg_roles WHERE rolname = '${role}'`)).trim();
+  await admin(`${exists ? 'ALTER' : 'CREATE'} ROLE ${role} LOGIN PASSWORD '${password}'`);
+  await admin(`GRANT pg_read_all_data TO ${role}`);
+  await admin(`GRANT CONNECT ON DATABASE ${dbName(name)} TO ${role}`);
+  return { ...PG, PGUSER: role, PGPASSWORD: password, PGDATABASE: dbName(name), PGOPTIONS: '-c default_transaction_read_only=on' };
 }
 
 // ---- app processes -----------------------------------------------------------------------------------------------
@@ -148,14 +180,21 @@ function tail(file, lines) {
   return text.split('\n').slice(-lines - 1).join('\n');
 }
 
-function appEnv(name, app) {
+function buildEnv(name, app) {
   const dir = releaseDir(name, app.release);
   return {
     LANG: 'C.UTF-8', PYTHONUNBUFFERED: '1', ...app.env,
     PATH: `${dir}/.venv/bin:${dir}/node_modules/.bin:${process.env.PATH}`,
+    HOME: at('builds', name),
+    APP_URL: `https://${hostOf(name)}`,
+  };
+}
+
+function appEnv(name, app) {
+  return {
+    ...buildEnv(name, app),
     HOME: at('home', name),
     DATA_DIR: at('data', name),
-    APP_URL: `https://${hostOf(name)}`,
     ...(app.dbPassword && {
       DATABASE_URL: `postgres://${dbName(name)}:${app.dbPassword}@${PG.PGHOST}:${PG.PGPORT}/${dbName(name)}`,
     }),
@@ -230,7 +269,9 @@ async function startTrial(name, app) {
   const reason = crashed ? 'The app stopped by itself.'
     : status ? `${health} answered with error ${status}.`
       : `Nothing answered within ${HEALTH_SECONDS} s. The app must listen on the port in the PORT variable.`;
-  throw new UserError(`${reason}\nIts last output:\n${tail(at('logs', `${name}.log`), 40).split(from).pop()}`);
+  // The output of an app that is already online can contain live data. A new app has none yet.
+  throw new UserError(state.apps[name] ? `${reason}\nIts output is in the logs of ${name}, which need the user's approval.`
+    : `${reason}\nIts last output:\n${tail(at('logs', `${name}.log`), 40).split(from).pop()}`);
 }
 
 // ---- Caddy -------------------------------------------------------------------------------------------------------
@@ -260,20 +301,46 @@ function caddyfile(apps, ports) {
       ${body}
     }`;
   };
+  // The session cookie would let an app act as its visitor, for example on the approval page.
   return `{
   admin unix/${RUN}/caddy.sock
   auto_https off
   persist_config off
   servers {
     trusted_proxies static private_ranges
+    trusted_proxies_unix
   }
 }
-:${WEB_PORT} {
+(apps) {
   encode
+  request_header Cookie "TraefikOidcAuth[^;]*(; )?" ""
   ${Object.entries(apps).map(site).join('\n')}
   handle {
     respond "There is no app at this address." 404
   }
+}
+http://:${WEB_PORT} {
+  bind ${WEB_IP}
+  @not_traefik {
+    not {
+      remote_ip ${WEB_CIDR}
+      not remote_ip ${WEB_IP}
+    }
+  }
+  @approve host ${hostOf(APPROVE)}
+  route { # keeps this order; Caddy would otherwise run abort last
+    abort @not_traefik
+    handle @approve {
+      reverse_proxy unix/${RUN}/approve.sock
+    }
+    handle {
+      import apps
+    }
+  }
+}
+http:// {
+  bind unix/${RUN}/pages.sock|0600
+  import apps
 }
 `;
 }
@@ -287,8 +354,7 @@ async function pointCaddy(apps, ports = portsNow()) {
 }
 
 async function startCaddy() {
-  makeDir(RUN, NOBODY);
-  fs.rmSync(path.join(RUN, 'caddy.sock'), { force: true });
+  for (const socket of ['caddy.sock', 'pages.sock']) fs.rmSync(path.join(RUN, socket), { force: true });
   fs.writeFileSync(CADDYFILE, caddyfile(state.apps, {}));
   const child = spawn('caddy', ['run', '--config', CADDYFILE, '--adapter', 'caddyfile'], {
     stdio: ['ignore', 'inherit', 'inherit'], env: { PATH: process.env.PATH, ...CADDY_ENV }, ...runAs(NOBODY),
@@ -322,12 +388,28 @@ async function activate(name, app) {
   await stop(old);
 }
 
+/** The agent sees what a build prints, so a build gets nothing that leads to live data: it runs as another user, without
+ * DATABASE_URL and DATA_DIR, and cannot connect to running apps. */
 async function build(name, app, log) {
+  // These two kinds of connection get past confine.py. The stack's docker-compose.yml switches them off.
+  for (const setting of isRoot ? ['net/mptcp/enabled', 'net/ipv4/tcp_fastopen'] : []) {
+    const file = `/proc/sys/${setting}`;
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim() !== '0') {
+      throw new UserError(`The server is not set up completely: ${setting} must be 0 (sysctls in docker-compose.yml).`);
+    }
+  }
+  const ports = [PG.PGPORT, WEB_PORT, API_PORT, `${FIRST_PORT}-${FIRST_PORT + 999}`].join();
   const dir = releaseDir(name, app.release);
   const has = file => fs.existsSync(path.join(dir, file));
   const step = async (command, ...args) => {
     log(`$ ${command} ${args.join(' ')}\n`);
-    await run(command, args, { cwd: dir, log, seconds: BUILD_SECONDS, env: { npm_config_update_notifier: 'false', ...appEnv(name, app) }, ...runAs(app.uid) });
+    try {
+      await run('python3', ['-I', CONFINE, ports, command, ...args], { cwd: dir, log, seconds: BUILD_SECONDS,
+        env: { npm_config_update_notifier: 'false', ...buildEnv(name, app) }, ...runAs(BUILDER) });
+    } catch {
+      throw new UserError(`${command} failed, see above. Builds have no DATABASE_URL, DATA_DIR or access to running apps: `
+        + 'do such steps, for example migrations, when the app starts.');
+    }
   };
   app.root = '.';
   let start = app.startOption;
@@ -370,6 +452,7 @@ const OPTION_CHECKS = {
 };
 
 async function deploy(name, archive, options, log) {
+  if (name === APPROVE) throw new UserError(`The name ${APPROVE} is reserved.`);
   for (const [key, value] of Object.entries(options)) {
     if (!OPTION_CHECKS[key]?.(value)) throw new UserError(`Invalid option ${key}`);
   }
@@ -390,11 +473,12 @@ async function deploy(name, archive, options, log) {
 
   let ownDb = false;
   try {
-    const dir = makeDir(releaseDir(name, app.release), app.uid, 0o755);
+    const dir = makeDir(releaseDir(name, app.release), BUILDER, 0o755);
+    makeDir(at('builds', name), BUILDER, 0o755); // caches, and Python versions that the app uses
     makeDir(at('home', name), app.uid);
     makeDir(at('data', name), app.uid);
-    if (isRoot) fs.chownSync(archive, app.uid, app.uid);
-    await run('tar', ['-xzf', archive, '--no-same-owner', '--no-same-permissions'], { cwd: dir, ...runAs(app.uid) });
+    if (isRoot) fs.chownSync(archive, BUILDER, BUILDER);
+    await run('tar', ['-xzf', archive, '--no-same-owner', '--no-same-permissions'], { cwd: dir, ...runAs(BUILDER) });
     if (options.postgres && !app.dbPassword) {
       ownDb = true;
       await createDb(name, app);
@@ -407,7 +491,7 @@ async function deploy(name, archive, options, log) {
   } catch (error) {
     fs.rmSync(releaseDir(name, app.release), { recursive: true, force: true });
     if (ownDb) await dropDb(name).catch(console.error);
-    if (!existing) for (const part of ['releases', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
+    if (!existing) for (const part of ['releases', 'builds', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
     if (error instanceof UserError) {
       error.message += existing ? '\n\nNothing changed: the previous version is still online.' : '\n\nThe app was not created.';
     }
@@ -461,7 +545,7 @@ async function restore(name, id, log) {
   const source = at('backups', name, id);
   const dump = path.join(source, 'db.dump');
   const restoreDb = app.dbPassword && fs.existsSync(dump);
-  const newDb = `${dbName(name)}_new`;
+  const newDb = `new_${dbName(name)}`; // not app_*: that could be another app's database
   const data = at('data', name);
   // Everything is restored next to the live data first, so a broken backup changes nothing.
   if (restoreDb) {
@@ -524,15 +608,16 @@ const ACTIONS = {
     const app = appOf(name);
     if (!app.dbPassword) throw new UserError(`${name} has no PostgreSQL database.`);
     if (write) log(`Backup: ${await backup(name, app, 'before-sql')}\n`);
-    // As the app's user: psql can run shell commands.
+    // Never as root: psql can run shell commands.
     await run('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-f', '-'], {
-      input: String(sql), log, seconds: 60, cwd: '/', ...runAs(app.uid),
-      env: { ...appPg(name, app), ...(!write && { PGOPTIONS: '-c default_transaction_read_only=on' }) },
+      input: String(sql), log, seconds: 60, cwd: '/', ...runAs(write ? app.uid : READER),
+      env: write ? appPg(name, app) : await readerPg(name),
     });
   },
-  async delete(name, { confirm }, log) {
+  async logs(name, { lines }, log) { log(tail(at('logs', `${name}.log`), Number(lines) || 100)); },
+  async fetch(name, { path: url, bytes }, log) { log(await loadPage(name, url, Number(bytes) || 3000)); },
+  async delete(name, _, log) {
     const app = appOf(name);
-    if (confirm !== name) throw new UserError('Repeat the name to confirm.');
     const kept = await backup(name, app, 'deleted');
     const next = structuredClone(state);
     delete next.apps[name];
@@ -540,11 +625,137 @@ const ACTIONS = {
     await stop(running.get(name));
     running.delete(name);
     saveState(next);
+    windows.delete(name);
+    for (const [id, request] of requests) if (request.name === name) requests.delete(id);
     if (app.dbPassword) await dropDb(name);
-    for (const part of ['releases', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
+    for (const part of ['releases', 'builds', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
     if (kept) log(`Its data is kept on the server as backup ${kept}\n`);
   },
 };
+
+/** The page as visitors get it, through a socket that only this server can use. */
+function loadPage(name, url, bytes) {
+  return new Promise((resolve, reject) => {
+    const headers = { host: hostOf(name), 'x-forwarded-proto': 'https' };
+    http.get({ socketPath: path.join(RUN, 'pages.sock'), path: url, headers, timeout: 30_000 }, response => {
+      let body = Buffer.alloc(0);
+      const done = () => resolve(`Status ${response.statusCode}, ${response.headers['content-type']}\n${body.subarray(0, bytes)}\n`);
+      response.on('data', chunk => {
+        body = Buffer.concat([body, chunk]);
+        if (body.length >= bytes) { done(); response.destroy(); }
+      }).on('end', done).on('error', done);
+    }).on('timeout', function () { this.destroy(new UserError('The page did not answer within 30 s.')); }).on('error', reject);
+  });
+}
+
+// ---- approval ----------------------------------------------------------------------------------------------------
+
+const MINUTE = 60_000;
+const WINDOW = 60 * MINUTE;
+const requests = new Map(); // id -> { name, what, reads, reason, status, until }
+const windows = new Map(); // name -> Map of what may be read ('all' or a path) -> until when
+
+const need = (ok, message) => { if (!ok) throw new UserError(message); };
+/** Commands that show or change live data: whether they only read, and what the user is asked to approve.
+ * Reading is approved for one page, or for everything: all pages, the database and the logs. */
+const GATED = {
+  logs: () => ({ reads: true, what: ['all'] }),
+  fetch(name, { path: url, all }) {
+    need(typeof url === 'string' && /^\/[\x21-\x7e]*$/.test(url), 'The path must start with / and contain no spaces.');
+    return { reads: true, what: all ? ['all'] : ['page', url] };
+  },
+  sql(name, { sql, write }) {
+    need(appOf(name).dbPassword, `${name} has no PostgreSQL database.`);
+    need(typeof sql === 'string' && sql.trim(), 'There is no SQL.');
+    return write ? { reads: false, what: ['write', sql] } : { reads: true, what: ['all'] };
+  },
+  restore(name, { id }) {
+    need(backupsOf(name).includes(id), `${name} has no backup ${id}. See: status ${name}`);
+    return { reads: false, what: ['restore', id] };
+  },
+  delete(name, { confirm }) {
+    need(confirm === name, 'Repeat the name to confirm.');
+    return { reads: false, what: ['delete', name] };
+  },
+};
+
+class ApprovalNeeded extends UserError {
+  constructor(message, url) { super(message); this.approval = url; }
+}
+
+function audit(text) {
+  fs.appendFileSync(at('approvals.log'), `${new Date().toISOString()} ${text}\n`, { mode: 0o600 });
+}
+
+/** Returns if the user has approved exactly this command. Otherwise asks for it and throws. */
+function checkApproval(name, action, body) {
+  const { reads, what } = GATED[action](name, body);
+  const now = Date.now();
+  for (const [id, request] of requests) if (request.until < now) requests.delete(id);
+  const record = `${name}: ${JSON.stringify(what)}`;
+  const allowed = windows.get(name);
+  if (reads && [allowed?.get('all'), allowed?.get(what[1])].some(until => until > now)) {
+    return audit(`read ${name}: ${JSON.stringify([action, action === 'sql' ? body.sql : body.path])}`);
+  }
+
+  const known = [...requests].find(([, r]) => r.name === name && JSON.stringify(r.what) === JSON.stringify(what));
+  let id = known?.[0];
+  if (known?.[1].status === 'approved') {
+    requests.delete(id);
+    return audit(`used once ${record}`);
+  }
+  if (known?.[1].status === 'refused') throw new UserError('The user refused this. Do not ask again or look for another way.');
+  if (!known) {
+    const { reason } = body;
+    need(typeof reason === 'string' && reason.trim().length > 4 && reason.trim().length <= 200, 'Say in one short sentence, at most 200 characters, why you need this (reason).');
+    need([...requests.values()].filter(r => r.status === 'pending').length < 20, 'Too many open requests. Wait for the user.');
+    id = crypto.randomBytes(12).toString('hex');
+    requests.set(id, { name, what, reads, reason: reason.trim(), status: 'pending', until: now + 60 * MINUTE });
+    audit(`asked ${record}`);
+  }
+  const url = `https://${hostOf(APPROVE)}/${id}`;
+  throw new ApprovalNeeded(`This can show or change live data, so the user has to approve it: ${url}\n`
+    + 'Give them this link, stop, and repeat the same command after they say they approved it.', url);
+}
+
+async function approvalPage(req, res) {
+  const lang = languageOf(req);
+  const page = (status, html) => res.writeHead(status, {
+    'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  }).end(html);
+  const id = req.url.slice(1);
+  const request = requests.get(id);
+  const open = request?.status === 'pending' && request.until > Date.now();
+
+  if (req.method === 'POST') {
+    // Another app's page must not be able to press the button for the user.
+    if (req.headers.origin !== `https://${hostOf(APPROVE)}`) return page(403, messagePage(lang, 'failed'));
+    if (!open) return page(410, messagePage(lang, 'gone'));
+    let body = '';
+    for await (const chunk of req) if ((body += chunk).length > 200) return page(400, messagePage(lang, 'failed'));
+    const decision = new URLSearchParams(body).get('decision');
+    if (!['allow', 'deny'].includes(decision)) return page(400, messagePage(lang, 'failed'));
+    audit(`${decision} ${request.name}: ${JSON.stringify(request.what)}`);
+    if (decision === 'allow' && request.reads) {
+      const [kind, url] = request.what;
+      if (!windows.has(request.name)) windows.set(request.name, new Map());
+      windows.get(request.name).set(url ?? 'all', Date.now() + WINDOW);
+      requests.delete(id);
+      if (kind === 'all') for (const [other, r] of requests) if (r.reads && r.name === request.name) requests.delete(other);
+    } else {
+      request.status = decision === 'deny' ? 'refused' : 'approved';
+      request.until = Date.now() + WINDOW;
+    }
+    return page(200, messagePage(lang, decision === 'deny' ? 'refused' : 'approved'));
+  }
+  if (id === '') {
+    const waiting = [...requests].filter(([, r]) => r.status === 'pending' && r.until > Date.now());
+    return page(200, listPage(lang, waiting));
+  }
+  if (!open) return page(410, messagePage(lang, 'gone'));
+  return page(200, requestPage(lang, request));
+}
 
 const describe = ([name, app]) => ({
   name, url: `https://${hostOf(name)}`, type: app.type, postgres: Boolean(app.dbPassword), release: app.release,
@@ -592,7 +803,7 @@ async function change(res, job) {
     res.end('\n{"ok":true}\n');
   } catch (error) {
     if (!(error instanceof UserError)) console.error(error);
-    res.end(`\n${JSON.stringify({ ok: false, error: error.message })}\n`);
+    res.end(`\n${JSON.stringify({ ok: false, error: error.message, approval: error.approval })}\n`);
   }
 }
 
@@ -609,7 +820,6 @@ async function api(req, res) {
   if (req.method === 'GET') {
     const app = appOf(name);
     if (!action) return json(200, { ...describe([name, app]), versions: Object.keys(app.versions).sort(), backups: backupsOf(name) });
-    if (action === 'logs') return res.end(tail(at('logs', `${name}.log`), Number(url.searchParams.get('lines')) || 100));
   }
   if (req.method === 'POST' && action === 'deploy') {
     const options = JSON.parse(Buffer.from(req.headers['x-options'] ?? 'e30=', 'base64').toString());
@@ -618,7 +828,11 @@ async function api(req, res) {
   }
   if (req.method === 'POST' && Object.hasOwn(ACTIONS, action ?? '')) {
     const body = await readJson(req);
-    return change(res, log => ACTIONS[action](name, body, log));
+    return change(res, log => {
+      appOf(name);
+      if (Object.hasOwn(GATED, action)) checkApproval(name, action, body);
+      return ACTIONS[action](name, body, log);
+    });
   }
   return json(404, { error: 'Unknown command' });
 }
@@ -629,9 +843,19 @@ let shuttingDown = false;
 if (fs.existsSync(STATE)) state = JSON.parse(fs.readFileSync(STATE, 'utf8'));
 fs.mkdirSync(ROOT, { recursive: true });
 fs.rmSync(at('uploads'), { recursive: true, force: true });
-for (const dir of ['uploads', 'releases', 'home', 'data', 'logs', 'backups']) fs.mkdirSync(at(dir), { recursive: true });
+for (const dir of ['uploads', 'releases', 'builds', 'home', 'data', 'logs', 'backups']) fs.mkdirSync(at(dir), { recursive: true });
 for (const dir of ['logs', 'backups']) fs.chmodSync(at(dir), 0o700);
 fs.chmodSync(at('uploads'), 0o711);
+
+// Before Caddy, which passes requests for the approval page on to this socket.
+makeDir(RUN, NOBODY);
+const APPROVE_SOCKET = path.join(RUN, 'approve.sock');
+fs.rmSync(APPROVE_SOCKET, { force: true });
+await new Promise(resolve => http.createServer((req, res) => {
+  approvalPage(req, res).catch(error => { console.error(error); res.destroy(); });
+}).listen(APPROVE_SOCKET, resolve));
+fs.chmodSync(APPROVE_SOCKET, 0o600);
+if (isRoot) fs.chownSync(APPROVE_SOCKET, NOBODY, NOBODY);
 
 const caddy = await startCaddy();
 for (const [name, app] of Object.entries(state.apps)) {
@@ -642,15 +866,19 @@ for (const [name, app] of Object.entries(state.apps)) {
 }
 await pointCaddy(state.apps);
 
-const server = http.createServer({ maxHeaderSize: 256 * 1024 }, (req, res) => {
+const onRequest = (req, res) => {
   api(req, res).catch(error => {
     if (!(error instanceof UserError)) console.error(error);
     if (!res.headersSent) res.writeHead(400, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: error.message }));
   });
-});
-server.requestTimeout = 0;
-server.listen(API_PORT, () => console.log(`Ready: ${Object.keys(state.apps).length} apps on ${DOMAIN}`));
+};
+for (const address of new Set([API_IP, '127.0.0.1'])) { // the second one is for the container's health check
+  const server = http.createServer({ maxHeaderSize: 256 * 1024 }, onRequest);
+  server.requestTimeout = 0;
+  server.listen(API_PORT, address);
+}
+console.log(`Ready: ${Object.keys(state.apps).length} apps on ${DOMAIN}`);
 setInterval(dailyBackups, 3600 * 1000);
 setTimeout(dailyBackups, 60_000);
 

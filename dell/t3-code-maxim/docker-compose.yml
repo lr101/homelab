@@ -69,14 +69,23 @@ services:
     environment:
       - APPS_DOMAIN=maxim.dell.lr-projects.de
       - PGHOST=t3-code-maxim-postgres
+      # Names of this container in the networks below, so that each port listens in only one of them.
+      - APPS_API_HOST=apps-for-t3
+      - APPS_WEB_HOST=apps-for-traefik
+    # These connections would let a build reach running apps, see build() in ../family-apps/server.mjs.
+    sysctls:
+      - net.mptcp.enabled=0
+      - net.ipv4.tcp_fastopen=0
     # POSTGRES_PASSWORD. Not in .env, because agents can read that one.
     env_file: apps.env
     volumes:
       - ./apps-data:/srv/apps
     networks:
-      - default
-      - db
-      - apps-maxim
+      default:
+        aliases: [apps-for-t3]
+      db:
+      apps-maxim:
+        aliases: [apps-for-traefik]
     depends_on:
       t3-code-maxim-postgres:
         condition: service_healthy

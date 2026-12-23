@@ -9,7 +9,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
-COPY server.mjs /opt/family-apps/server.mjs
+COPY server.mjs approval-page.mjs confine.py /opt/family-apps/
 
 EXPOSE 8080 9000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
