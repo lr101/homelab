@@ -262,7 +262,7 @@ class AppsTest(unittest.TestCase):
         # What the user sees. The agent's words are only text.
         status, body = self.visit("approve", links["sql"], Accept_Language="de-DE")
         self.assertIn("SELECT 1", body)
-        self.assertIn("Einmal erlauben", body)
+        self.assertIn("1 Stunde", body)
         self.assertNotIn("<b>this", body)
         self.assertNotIn("window", self.visit("approve", links["delete"])[1])
         self.assertIn(links["logs"], self.visit("approve", "/")[1])
@@ -286,9 +286,10 @@ class AppsTest(unittest.TestCase):
         self.apps("fetch", "private", ok=False, decision="deny")
         self.assertIn("refused", self.apps("fetch", "private", ok=False, decision=None))
 
-        # 15 minutes cover reading in this app, and nothing else.
+        # The hour covers reading in this app, and nothing else.
         self.assertEqual(self.decide(links["logs"], "window"), 200)
         self.assertIn("proto=https", self.apps("fetch", "private", decision=None))
+        self.apps("fetch", "private", "/visit?any=path", decision=None)
         self.apps("sql", "private", "SELECT * FROM visits", decision=None)
         self.apps("sql", "private", "DELETE FROM visits", "--write", ok=False, decision=None)
         self.apps("delete", "private", "--confirm=private", ok=False, decision=None)

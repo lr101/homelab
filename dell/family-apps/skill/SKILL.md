@@ -35,8 +35,9 @@ do nothing at first and print a link instead.
    for example a count or single columns instead of `SELECT *`.
 3. Give the user the link and end your turn. They open it in their own browser, never in a browser you control. Never open
    the link yourself.
-4. Repeat exactly the same command when they say they approved it. An approval counts once and for 15 minutes; the user can
-   also allow all reading in that app for 15 minutes.
+4. Repeat exactly the same command when they say they approved it. Normally they allow reading in that app for 1 hour: any
+   page, any read-only SQL and the logs, without asking again. They can also allow only that one command, once. Every
+   `sql --write`, `restore` and `delete` needs its own approval.
 5. If they refuse, accept it. Never get at live data another way, such as deploying code that prints, sends or shows it.
 6. Do not repeat personal data in your answer or write it to files unless the user asked for exactly that.
 

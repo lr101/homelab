@@ -625,7 +625,7 @@ function loadPage(name, url, bytes) {
 // ---- approval ----------------------------------------------------------------------------------------------------
 
 const MINUTE = 60_000;
-const WINDOW = 15 * MINUTE;
+const WINDOW = 60 * MINUTE;
 const requests = new Map(); // id -> { name, key, what, kind, reason, status, until }
 const windows = new Map(); // name -> time until which reading is approved
 
@@ -666,7 +666,7 @@ function checkApproval(name, action, body) {
   const now = Date.now();
   for (const [id, request] of requests) if (request.until < now) requests.delete(id);
   const record = `${name}: ${JSON.stringify(what)}`;
-  if (reads && windows.get(name) > now) return audit(`used 15 minutes ${record}`);
+  if (reads && windows.get(name) > now) return audit(`used window ${record}`);
 
   const known = [...requests].find(([, r]) => r.name === name && r.action === action && JSON.stringify(r.what) === JSON.stringify(what));
   let id = known?.[0];
@@ -709,7 +709,7 @@ async function approvalPage(req, res) {
     audit(`${decision} ${request.name}: ${JSON.stringify(request.what)}`);
     if (decision === 'window') {
       windows.set(request.name, Date.now() + WINDOW);
-      requests.delete(id);
+      for (const [other, r] of requests) if (r.reads && r.name === request.name) requests.delete(other);
     } else {
       request.status = decision === 'deny' ? 'refused' : 'approved';
       request.until = Date.now() + WINDOW;
