@@ -41,18 +41,18 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 | **actual-budget** | Actual Server | [budget](https://budget.medion.lr-projects.de) | - | - | ✅ | - |
 | **adguard** | Adguardhome | [dns](https://dns.medion.lr-projects.de) | `53` | ✅ | ✅ | ✅ |
 |  | Adguard Exporter | - | - | ✅ | ✅ | - |
-| **hiring_scraper** | Db | - | - | - | manual | - |
-|  | Migrate | - | - | - | manual | - |
-|  | App | [jobs](https://jobs.medion.lr-projects.de) | - | - | manual | - |
-|  | Worker | - | - | - | manual | - |
-|  | Discovery Worker | - | - | - | manual | - |
-|  | Search Snapshot Worker | - | - | - | manual | - |
-|  | Profile Match Worker | - | - | - | manual | - |
-|  | Semantic Search Worker | - | - | - | manual | - |
-|  | Job Analysis Worker | - | - | - | manual | - |
-|  | Llm | - | - | - | manual | - |
-|  | Llm Reranker | - | - | - | manual | - |
-|  | Application Preparation Worker | - | - | - | manual | - |
+| **hiring_scraper** | Db | - | - | ✅ | manual | - |
+|  | Migrate | - | - | ✅ | manual | - |
+|  | App | [jobs](https://jobs.medion.lr-projects.de) | - | ✅ | manual | - |
+|  | Worker | - | - | ✅ | manual | - |
+|  | Discovery Worker | - | - | ✅ | manual | - |
+|  | Search Snapshot Worker | - | - | ✅ | manual | - |
+|  | Profile Match Worker | - | - | ✅ | manual | - |
+|  | Semantic Search Worker | - | - | ✅ | manual | - |
+|  | Job Analysis Worker | - | - | ✅ | manual | - |
+|  | Llm | - | - | ✅ | manual | - |
+|  | Llm Reranker | - | - | ✅ | manual | - |
+|  | Application Preparation Worker | - | - | ✅ | manual | - |
 | **immich-app** | Immich Server | [immich](https://immich.medion.lr-projects.de) | - | ✅ | ✅ | ✅ |
 |  | Immich Machine Learning | - | - | ✅ | ✅ | - |
 |  | Redis | - | - | ✅ | ✅ | - |
@@ -64,7 +64,8 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 |  | Prometheus | [prometheus](https://prometheus.medion.lr-projects.de) | - | ✅ | ✅ | - |
 |  | Uptime Kuma | [uptime](https://uptime.medion.lr-projects.de) | - | ✅ | ✅ | ✅ |
 | **nextcloud** | Nextcloud | [nextcloud](https://nextcloud.medion.lr-projects.de) | - | ✅ | ✅ | ✅ |
-|  | Elasticsearch | - | - | ✅ | manual | - |
+|  | Cron | - | - | ✅ | ✅ | - |
+|  | Elasticsearch | - | - | ✅ | ✅ | - |
 |  | Database | - | - | ✅ | ✅ | - |
 |  | Redis | - | - | ✅ | ✅ | - |
 |  | Euro Office | [office](https://office.lr-projects.de) | - | ✅ | ✅ | - |
