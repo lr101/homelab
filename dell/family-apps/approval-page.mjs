@@ -3,23 +3,23 @@
 
 const TEXTS = {
   en: {
-    title: 'Approval', reason: 'Reason', access: 'Access',
-    ask: { page: 'Read one page', all: 'Read everything', write: 'Change', restore: 'Reset', delete: 'Delete' },
-    page: ['Only this page'], all: ['All pages', 'Database, read only', 'Logs'],
-    write: ['Changes the database', 'Backup first'], restore: ['Replaces all data with this backup', 'Backup first'],
-    delete: ['Deletes the app and all data', 'Last backup is kept'],
-    hour: 'Allow for 1 hour', allow: 'Allow', deny: 'Refuse',
+    app: 'App', reason: 'Reason', access: 'Access', deny: 'Refuse',
+    page: { ask: 'Read page?', allow: 'Read for 1 hour', access: [] },
+    all: { ask: 'Read everything?', allow: 'Read everything for 1 hour', access: ['All pages', 'Database', 'Logs'] },
+    write: { ask: 'Change data?', allow: 'Change', access: ['Database', 'Backed up first'] },
+    restore: { ask: 'Replace data?', allow: 'Replace', access: ['All data', 'Backed up first'], from: 'With backup from' },
+    delete: { ask: 'Delete app?', allow: 'Delete', access: ['App and all data', 'Last backup is kept'] },
     approved: 'Approved', approvedHint: 'Tell your agent to continue.', refused: 'Refused',
     waiting: 'Waiting for you', none: 'Nothing to approve',
     gone: 'No longer valid', goneHint: 'Your agent can ask again.', failed: 'That did not work', failedHint: 'Open the link again.',
   },
   de: {
-    title: 'Freigabe', reason: 'Grund', access: 'Zugriff',
-    ask: { page: 'Eine Seite lesen', all: 'Alles lesen', write: 'Ändern', restore: 'Zurücksetzen', delete: 'Löschen' },
-    page: ['Nur diese Seite'], all: ['Alle Seiten', 'Datenbank, nur lesen', 'Protokolle'],
-    write: ['Ändert die Datenbank', 'Vorher Sicherung'], restore: ['Ersetzt alle Daten durch diese Sicherung', 'Vorher Sicherung'],
-    delete: ['Löscht die App und alle Daten', 'Letzte Sicherung bleibt'],
-    hour: '1 Stunde erlauben', allow: 'Erlauben', deny: 'Ablehnen',
+    app: 'App', reason: 'Grund', access: 'Zugriff', deny: 'Ablehnen',
+    page: { ask: 'Seite lesen?', allow: '1 Stunde lesen', access: [] },
+    all: { ask: 'Alles lesen?', allow: '1 Stunde alles lesen', access: ['Alle Seiten', 'Datenbank', 'Protokolle'] },
+    write: { ask: 'Daten ändern?', allow: 'Ändern', access: ['Datenbank', 'Wird vorher gesichert'] },
+    restore: { ask: 'Daten ersetzen?', allow: 'Ersetzen', access: ['Alle Daten', 'Wird vorher gesichert'], from: 'Durch Sicherung vom' },
+    delete: { ask: 'App löschen?', allow: 'Löschen', access: ['App und alle Daten', 'Letzte Sicherung bleibt'] },
     approved: 'Freigegeben', approvedHint: 'Sag deinem Agenten Bescheid.', refused: 'Abgelehnt',
     waiting: 'Wartet auf dich', none: 'Nichts freizugeben',
     gone: 'Nicht mehr gültig', goneHint: 'Dein Agent kann neu fragen.', failed: 'Das hat nicht geklappt', failedHint: 'Öffne den Link noch einmal.',
@@ -55,7 +55,7 @@ dl,.links{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line
 dt{font-size:.875rem;color:var(--soft)}
 dd{overflow-wrap:anywhere}dd+dt{margin-top:1rem}
 dd ul{padding-left:1.125rem}dd li{margin-top:.25rem}dd li::marker{color:var(--soft)}
-pre{font:.875rem/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--well);border-radius:.5rem;padding:.625rem .75rem;margin-top:.25rem;max-height:40vh;overflow:auto}
+.app{font-weight:600}code{font:.9375rem ui-monospace,monospace}
 form{margin-top:1.5rem;display:grid;gap:.625rem}
 button{font:inherit;font-weight:550;min-height:2.875rem;padding:.5rem 1rem;border-radius:.625rem;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;transition:background-color .15s}
 button:hover{background:var(--well)}
@@ -63,7 +63,7 @@ button:hover{background:var(--well)}
 :focus-visible{outline:2px solid var(--tone);outline-offset:2px}
 .links{list-style:none;padding:.5rem 0 0}.links li+li{border-top:1px solid var(--line)}
 li a{display:block;margin:0 -.75rem;padding:.75rem;color:inherit;text-decoration:none;border-radius:.5rem}li a:hover{background:var(--well)}
-li b{display:block;font-weight:600;overflow-wrap:anywhere}li span{color:var(--soft)}
+li b{display:block;font-weight:600;overflow-wrap:anywhere}li span{display:block;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}*{transition:none!important}}
 `;
 
@@ -71,7 +71,7 @@ const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0
 
 function document(lang, tone, icon, title, hint, content = '') {
   return `<!doctype html><html lang="${lang}" class="${tone}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${TEXTS[lang].title}</title><style>${STYLE}</style><body><main class="card">
+<title>${title}</title><style>${STYLE}</style><body><main class="card">
 <header><svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[icon]}</svg><h1>${title}</h1>${hint ? `<p>${hint}</p>` : ''}</header>${content}</main>`;
 }
 
@@ -83,24 +83,30 @@ export function messagePage(lang, message) {
   return document(lang, known ? message : 'idle', known ? message : 'idle', TEXTS[lang][message], TEXTS[lang][`${message}Hint`] ?? '');
 }
 
-const question = (t, { name, what: [kind] }) => `${escape(name)}: ${t.ask[kind]}?`;
-
 export function listPage(lang, waiting) {
   const t = TEXTS[lang];
   if (!waiting.length) return messagePage(lang, 'none');
-  const items = waiting.map(([id, r]) => `<li><a href="/${id}"><b>${question(t, r)}</b><span>${escape(r.reason)}</span></a>`);
+  const items = waiting.map(([id, { name, what: [kind], reason }]) =>
+    `<li><a href="/${id}"><b>${t[kind].ask}</b>${escape(name)}<span>${escape(reason)}</span></a>`);
   return document(lang, 'idle', 'idle', t.waiting, '', `<ul class="links">${items.join('')}</ul>`);
 }
 
+/** 2026-12-22T18-00-43-440Z_before-sql -> 22.12.2026, 19:00:43 */
+function backupTime(lang, id) {
+  const time = new Date(id.replace(/^(.{10}T..)-(..)-(..)-(...Z).*$/, '$1:$2:$3.$4'));
+  return Number.isNaN(time.getTime()) ? id : time.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Europe/Berlin' });
+}
+
 /** The list names everything that the button allows. SQL is not shown: the reason has to say what changes. */
-export function requestPage(lang, request) {
+export function requestPage(lang, { name, what: [kind, detail], reads, reason }) {
   const t = TEXTS[lang];
-  const { what: [kind, detail], reads, reason } = request;
-  const access = [...t[kind]];
-  if (kind === 'page' || kind === 'restore') access[0] += `<pre tabindex="0">${escape(detail)}</pre>`;
+  const { ask, allow, from } = t[kind];
+  const access = [...t[kind].access];
+  if (kind === 'page') access.push(`<code>${escape(detail)}</code>`);
+  if (kind === 'restore') access.splice(1, 0, `${from} ${escape(backupTime(lang, detail))}`);
   const icon = reads ? 'read' : kind === 'delete' ? 'delete' : 'write';
-  return document(lang, reads ? 'look' : 'change', icon, question(t, request), '', `
-<dl><dt>${t.reason}<dd>${escape(reason)}<dt>${t.access}<dd><ul><li>${access.join('<li>')}</ul></dl>
-<form method="post"><button class="main" name="decision" value="allow">${reads ? t.hour : t.allow}</button>
+  return document(lang, reads ? 'look' : 'change', icon, ask, '', `
+<dl><dt>${t.app}<dd class="app">${escape(name)}<dt>${t.reason}<dd>${escape(reason)}<dt>${t.access}<dd><ul><li>${access.join('<li>')}</ul></dl>
+<form method="post"><button class="main" name="decision" value="allow">${allow}</button>
 <button name="decision" value="deny">${t.deny}</button></form>`);
 }

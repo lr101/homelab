@@ -270,8 +270,11 @@ class AppsTest(unittest.TestCase):
         self.assertNotIn("<b>this", body)
         self.assertNotIn("SELECT", body)
         self.assertNotIn("DELETE FROM", self.visit("approve", links["write"])[1])
+        body = self.visit("approve", links["delete"], Accept_Language="de-DE")[1]
+        for text in ("<h1>App löschen?</h1>", ">Löschen</button>", ">private<"):
+            self.assertIn(text, body)
         body = self.visit("approve", links["fetch"])[1]
-        self.assertIn("Only this page", body)
+        self.assertIn("Read page?", body)
         self.assertNotIn("Database", body)
         self.assertIn(links["logs"], self.visit("approve", "/")[1])
 

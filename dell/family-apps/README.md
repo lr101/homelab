@@ -75,7 +75,7 @@ It runs in the T3 container because it reads the app's folder there.
 ## What the approval does not stop
 
 - **Deploys need no approval, and deployed code can use the app's data.** An agent that ignores its rules could deploy code
-  that sends data somewhere.
+  that sends data somewhere, or a build script that prints it: builds run with the app's database login and data folder.
 - **Do not sign in to Pocket ID in T3's built-in browser.** Agents can use that browser and approve their own requests.
 - Opening a page can also trigger something in some apps, so the hour for reading is not strictly read-only for pages.
 - Everyone in the group of an app address can approve requests for those apps.
