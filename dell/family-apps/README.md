@@ -27,8 +27,8 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 - **Each app is separate:** own system user, own data folder, own database and login. T3 has no database password.
 - **Live data needs approval:** an agent that wants to load a page, read logs, use the database, restore a backup or delete
   an app gets a link to `https://approve.<papa|maxim|apps>.dell.lr-projects.de`. There, the user signs in with Pocket ID,
-  sees what the agent wants and why, and decides. Reading can be allowed for 1 hour (all pages, database queries and logs
-  of that app); every change of data needs its own approval. `apps-data/approvals.log` records this.
+  sees what the agent wants and why, and decides. Reading is allowed for 1 hour, either one page or everything (all pages,
+  the database and the logs); every change of data needs its own approval. The page does not show SQL, the log does. `apps-data/approvals.log` records this.
 - **Backups:** daily, and before every deploy or change to the data. The last 7 of each kind are kept.
 
 | File | Purpose |

@@ -148,7 +148,7 @@ def deploy(args):
 
 def fetch(args):
     """The page as the app sends it, without the sign-in."""
-    change(f"/apps/{args.name}/fetch", {"path": args.path, "bytes": args.bytes, "reason": args.reason})
+    change(f"/apps/{args.name}/fetch", {"path": args.path, "bytes": args.bytes, "all": args.all, "reason": args.reason})
 
 
 def show_list(_):
@@ -204,6 +204,7 @@ def main():
     sub = command("fetch", fetch, "load a page of the app without the sign-in", approval=True)
     sub.add_argument("path", nargs="?", default="/")
     sub.add_argument("--bytes", type=int, default=3000)
+    sub.add_argument("--all", action="store_true", help="ask to read everything: all pages, the database and the logs")
     for name, text in {"start": "switch on", "restart": "stop and start again", "stop": "switch off; data is kept",
                        "rollback": "go back to the previous version; data is not changed",
                        "backup": "back up the data now"}.items():

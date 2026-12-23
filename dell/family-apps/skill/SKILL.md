@@ -31,13 +31,15 @@ Pages, logs and the database of an online app can contain personal data. So `fet
 do nothing at first and print a link instead.
 
 1. Before asking, try without live data: deploy output, `status`, and running the app locally with made-up data.
-2. Give a reason the user understands, in their language: one short sentence on why you need it, at most 200 characters. Ask for as little as possible,
-   for example a count or single columns instead of `SELECT *`.
+2. Give a reason the user understands, in their language: one short sentence, at most 200 characters.
+   The user does not see SQL, so for `sql --write` the reason must say exactly which data changes. Read as little as
+   possible, for example a count or single columns instead of `SELECT *`.
 3. Give the user the link and end your turn. They open it in their own browser, never in a browser you control. Never open
    the link yourself.
-4. Repeat exactly the same command when they say they approved it. Normally they allow reading in that app for 1 hour: any
-   page, any read-only SQL and the logs, without asking again. They can also allow only that one command, once. Every
-   `sql --write`, `restore` and `delete` needs its own approval.
+4. Repeat exactly the same command when they say they approved it. What they approve:
+   - `fetch`: only this exact path, for 1 hour. Prefer this when one page is enough.
+   - `logs`, `sql` and `fetch --all`: reading everything in that app for 1 hour, so all pages, read-only SQL and the logs.
+   - `sql --write`, `restore`, `delete`: exactly this command, once.
 5. If they refuse, accept it. Never get at live data another way, such as deploying code that prints, sends or shows it.
 6. Do not repeat personal data in your answer or write it to files unless the user asked for exactly that.
 

@@ -4,22 +4,22 @@
 const TEXTS = {
   en: {
     title: 'Approval', reason: 'Reason', access: 'Access',
-    ask: { read: 'Read', write: 'Change', restore: 'Reset', delete: 'Delete' },
-    page: 'All pages', data: 'Database, read only', logs: 'Logs',
+    ask: { page: 'Read one page', all: 'Read everything', write: 'Change', restore: 'Reset', delete: 'Delete' },
+    page: ['Only this page'], all: ['All pages', 'Database, read only', 'Logs'],
     write: ['Changes the database', 'Backup first'], restore: ['Replaces all data with this backup', 'Backup first'],
     delete: ['Deletes the app and all data', 'Last backup is kept'],
-    hour: 'Allow for 1 hour', once: { page: 'Only this page', read: 'Only this query', logs: 'Only the logs, once' }, allow: 'Allow', deny: 'Refuse',
+    hour: 'Allow for 1 hour', allow: 'Allow', deny: 'Refuse',
     approved: 'Approved', approvedHint: 'Tell your agent to continue.', refused: 'Refused',
     waiting: 'Waiting for you', none: 'Nothing to approve',
     gone: 'No longer valid', goneHint: 'Your agent can ask again.', failed: 'That did not work', failedHint: 'Open the link again.',
   },
   de: {
     title: 'Freigabe', reason: 'Grund', access: 'Zugriff',
-    ask: { read: 'Lesen', write: 'Ändern', restore: 'Zurücksetzen', delete: 'Löschen' },
-    page: 'Alle Seiten', data: 'Datenbank, nur lesen', logs: 'Protokolle',
+    ask: { page: 'Eine Seite lesen', all: 'Alles lesen', write: 'Ändern', restore: 'Zurücksetzen', delete: 'Löschen' },
+    page: ['Nur diese Seite'], all: ['Alle Seiten', 'Datenbank, nur lesen', 'Protokolle'],
     write: ['Ändert die Datenbank', 'Vorher Sicherung'], restore: ['Ersetzt alle Daten durch diese Sicherung', 'Vorher Sicherung'],
     delete: ['Löscht die App und alle Daten', 'Letzte Sicherung bleibt'],
-    hour: '1 Stunde erlauben', once: { page: 'Nur diese Seite', read: 'Nur diese Abfrage', logs: 'Nur die Protokolle, einmal' }, allow: 'Erlauben', deny: 'Ablehnen',
+    hour: '1 Stunde erlauben', allow: 'Erlauben', deny: 'Ablehnen',
     approved: 'Freigegeben', approvedHint: 'Sag deinem Agenten Bescheid.', refused: 'Abgelehnt',
     waiting: 'Wartet auf dich', none: 'Nichts freizugeben',
     gone: 'Nicht mehr gültig', goneHint: 'Dein Agent kann neu fragen.', failed: 'Das hat nicht geklappt', failedHint: 'Öffne den Link noch einmal.',
@@ -83,7 +83,7 @@ export function messagePage(lang, message) {
   return document(lang, known ? message : 'idle', known ? message : 'idle', TEXTS[lang][message], TEXTS[lang][`${message}Hint`] ?? '');
 }
 
-const question = (t, { name, what: [kind], reads }) => `${escape(name)}: ${t.ask[reads ? 'read' : kind]}?`;
+const question = (t, { name, what: [kind] }) => `${escape(name)}: ${t.ask[kind]}?`;
 
 export function listPage(lang, waiting) {
   const t = TEXTS[lang];
@@ -92,18 +92,15 @@ export function listPage(lang, waiting) {
   return document(lang, 'idle', 'idle', t.waiting, '', `<ul class="links">${items.join('')}</ul>`);
 }
 
-/** The list names everything that the first button allows, and shows the page or command the agent asked for. */
+/** The list names everything that the button allows. SQL is not shown: the reason has to say what changes. */
 export function requestPage(lang, request) {
   const t = TEXTS[lang];
   const { what: [kind, detail], reads, reason } = request;
-  const exact = `<pre tabindex="0">${escape(detail)}</pre>`;
-  const access = reads
-    ? [t.page + (kind === 'page' ? exact : ''), t.data + (kind === 'read' ? exact : ''), t.logs]
-    : [t[kind][0] + (kind === 'delete' ? '' : exact), t[kind][1]];
+  const access = [...t[kind]];
+  if (kind === 'page' || kind === 'restore') access[0] += `<pre tabindex="0">${escape(detail)}</pre>`;
   const icon = reads ? 'read' : kind === 'delete' ? 'delete' : 'write';
   return document(lang, reads ? 'look' : 'change', icon, question(t, request), '', `
 <dl><dt>${t.reason}<dd>${escape(reason)}<dt>${t.access}<dd><ul><li>${access.join('<li>')}</ul></dl>
-<form method="post">${reads ? `<button class="main" name="decision" value="window">${t.hour}</button>
-<button name="decision" value="once">${t.once[kind]}</button>` : `<button class="main" name="decision" value="once">${t.allow}</button>`}
+<form method="post"><button class="main" name="decision" value="allow">${reads ? t.hour : t.allow}</button>
 <button name="decision" value="deny">${t.deny}</button></form>`);
 }

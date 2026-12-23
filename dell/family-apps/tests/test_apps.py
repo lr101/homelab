@@ -90,7 +90,7 @@ class AppsTest(unittest.TestCase):
         cls.server.terminate()
         cls.server.wait(20)
 
-    def apps(self, *args, ok=True, decision="once"):
+    def apps(self, *args, ok=True, decision="allow"):
         """Runs the agent's command. Where it needs approval, the user decides and the agent repeats it."""
         args = list(map(str, args))
         if args[0] in ("fetch", "logs", "sql", "restore", "delete"):
@@ -257,15 +257,22 @@ class AppsTest(unittest.TestCase):
             self.assertIn("APPROVAL NEEDED", output)
             self.assertNotIn("v1", output)
         links = {command: self.link_in(self.apps(command, *args, ok=False, decision=None)) for command, args in asks.items()}
-        self.assertEqual(len(set(links.values())), 4)  # repeating a command does not ask twice
+        self.assertEqual(links["logs"], links["sql"])  # both ask to read everything
+        self.assertEqual(len(set(links.values())), 3)  # repeating a command does not ask twice
+        self.assertEqual(self.link_in(self.apps("fetch", "private", "--all", ok=False, decision=None)), links["sql"])
+        change = ["sql", "private", "DELETE FROM visits", "--write"]
+        links["write"] = self.link_in(self.apps(*change, ok=False, decision=None))
 
         # What the user sees. The agent's words are only text.
-        status, body = self.visit("approve", links["sql"], Accept_Language="de-DE")
-        self.assertIn("SELECT 1", body)
-        self.assertIn("1 Stunde", body)
-        self.assertIn("&#60;b&#62;this", body)  # the reason
+        body = self.visit("approve", links["sql"], Accept_Language="de-DE")[1]
+        for text in ("1 Stunde", "Alle Seiten", "Datenbank", "Protokolle", "&#60;b&#62;this"):
+            self.assertIn(text, body)
         self.assertNotIn("<b>this", body)
-        self.assertNotIn("window", self.visit("approve", links["delete"])[1])
+        self.assertNotIn("SELECT", body)
+        self.assertNotIn("DELETE FROM", self.visit("approve", links["write"])[1])
+        body = self.visit("approve", links["fetch"])[1]
+        self.assertIn("Only this page", body)
+        self.assertNotIn("Database", body)
         self.assertIn(links["logs"], self.visit("approve", "/")[1])
 
         # Only the user's click on that page counts.
@@ -274,29 +281,44 @@ class AppsTest(unittest.TestCase):
                 with self.assertRaises((http.client.HTTPException, OSError)):
                     self.visit(host, source=source)
         for origin in (f"https://private.{DOMAIN}", "null", ""):
-            self.assertEqual(self.decide(links["sql"], "once", origin), 403)
+            self.assertEqual(self.decide(links["sql"], "allow", origin), 403)
         self.assertEqual(self.decide(links["delete"], "window"), 400)
         self.assertIn("reserved", self.apps("deploy", app, "--name", "approve", "--update", ok=False))
 
-        # Once means this command, one time.
-        self.assertEqual(self.decide(links["sql"], "once"), 200)
-        self.assertEqual(self.decide(links["sql"], "once"), 410)
-        self.apps("sql", "private", "SELECT 2", ok=False, decision=None)
-        self.apps("sql", "private", "SELECT 1", decision=None)
-        self.apps("sql", "private", "SELECT 1", ok=False, decision=None)
-        self.apps("fetch", "private", ok=False, decision="deny")
-        self.assertIn("refused", self.apps("fetch", "private", ok=False, decision=None))
+        # One page means this path, as often as needed, and nothing else.
+        self.assertEqual(self.decide(links["fetch"], "allow"), 200)
+        self.assertEqual(self.decide(links["fetch"], "allow"), 410)
+        for _ in range(2):
+            self.assertIn("proto=https", self.apps("fetch", "private", decision=None))
+        for other in (["fetch", "private", "/visit"], ["fetch", "private", "/?a=1"], ["fetch", "private", "all"],
+                      ["logs", "private"], ["sql", "private", "SELECT 1"]):
+            self.apps(*other, ok=False, decision=None)
+        for command, body in {"sql": {"sql": "SELECT 1"}, "logs": {}, "fetch": {"all": True}}.items():
+            request = urllib.request.Request(f"{self.env['APPS_URL']}/apps/private/{command}", method="POST",
+                                             data=json.dumps({**body, "path": "/", "reason": "Trying"}).encode())
+            with urllib.request.urlopen(request) as answer:  # the approved path does not open other commands
+                self.assertIn('"approval":"https', answer.read().decode())
+        self.apps("fetch", "private", "/no", ok=False, decision="deny")
+        self.assertIn("refused", self.apps("fetch", "private", "/no", ok=False, decision=None))
 
-        # The hour covers reading in this app, and nothing else.
-        self.assertEqual(self.decide(links["logs"], "window"), 200)
-        self.assertIn("proto=https", self.apps("fetch", "private", decision=None))
+        # A change means this command, one time.
+        self.assertEqual(self.decide(links["write"], "allow"), 200)
+        self.apps("sql", "private", "DELETE FROM visits WHERE true", "--write", ok=False, decision=None)
+        self.apps(*change, decision=None)
+        self.apps(*change, ok=False, decision=None)
+
+        # Everything means reading in this app, and nothing else.
+        self.assertEqual(self.decide(links["logs"], "allow"), 200)
         self.apps("fetch", "private", "/visit?any=path", decision=None)
+        self.apps("logs", "private", decision=None)
         self.apps("sql", "private", "SELECT * FROM visits", decision=None)
-        self.apps("sql", "private", "DELETE FROM visits", "--write", ok=False, decision=None)
+        self.apps(*change, ok=False, decision=None)
         self.apps("delete", "private", "--confirm=private", ok=False, decision=None)
         self.apps("deploy", self.folder("public", index__html="x"), "--name", "public")
         self.apps("fetch", "public", ok=False, decision=None)
-        self.assertIn("window private", (self.dir / "srv/approvals.log").read_text())
+        log = (self.dir / "srv/approvals.log").read_text()
+        self.assertIn("allow private", log)
+        self.assertIn("SELECT * FROM visits", log)
 
         # Apps never see the visitor's sign-in.
         self.assertIn("cookie=a=1; b=2 ", self.visit("private", Cookie="a=1; TraefikOidcAuthAppsPapa.Session.0=x; b=2")[1])
@@ -336,7 +358,7 @@ class AppsTest(unittest.TestCase):
             output = result["content"][0]["text"]
             if "APPROVAL NEEDED" in output:
                 self.assertFalse(result["isError"])
-                self.assertEqual(self.decide(self.link_in(output), "once"), 200)
+                self.assertEqual(self.decide(self.link_in(output), "allow"), 200)
                 return tool(tool_name, ok, **arguments)
             self.assertEqual(result["isError"], not ok, result)
             return output

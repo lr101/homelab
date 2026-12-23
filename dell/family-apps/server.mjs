@@ -626,21 +626,22 @@ function loadPage(name, url, bytes) {
 
 const MINUTE = 60_000;
 const WINDOW = 60 * MINUTE;
-const requests = new Map(); // id -> { name, key, what, kind, reason, status, until }
-const windows = new Map(); // name -> time until which reading is approved
+const requests = new Map(); // id -> { name, what, reads, reason, status, until }
+const windows = new Map(); // name -> Map of what may be read ('all' or a path) -> until when
 
 const need = (ok, message) => { if (!ok) throw new UserError(message); };
-/** Commands that show or change live data: whether they only read, and what the user is asked to approve. */
+/** Commands that show or change live data: whether they only read, and what the user is asked to approve.
+ * Reading is approved for one page, or for everything: all pages, the database and the logs. */
 const GATED = {
-  logs: () => ({ reads: true, what: ['logs'] }),
-  fetch(name, { path: url }) {
+  logs: () => ({ reads: true, what: ['all'] }),
+  fetch(name, { path: url, all }) {
     need(typeof url === 'string' && /^\/[\x21-\x7e]*$/.test(url), 'The path must start with / and contain no spaces.');
-    return { reads: true, what: ['page', url] };
+    return { reads: true, what: all ? ['all'] : ['page', url] };
   },
   sql(name, { sql, write }) {
     need(appOf(name).dbPassword, `${name} has no PostgreSQL database.`);
     need(typeof sql === 'string' && sql.trim(), 'There is no SQL.');
-    return { reads: !write, what: [write ? 'write' : 'read', sql] };
+    return write ? { reads: false, what: ['write', sql] } : { reads: true, what: ['all'] };
   },
   restore(name, { id }) {
     need(backupsOf(name).includes(id), `${name} has no backup ${id}. See: status ${name}`);
@@ -666,9 +667,12 @@ function checkApproval(name, action, body) {
   const now = Date.now();
   for (const [id, request] of requests) if (request.until < now) requests.delete(id);
   const record = `${name}: ${JSON.stringify(what)}`;
-  if (reads && windows.get(name) > now) return audit(`used window ${record}`);
+  const allowed = windows.get(name);
+  if (reads && [allowed?.get('all'), allowed?.get(what[1])].some(until => until > now)) {
+    return audit(`read ${name}: ${JSON.stringify([action, action === 'sql' ? body.sql : body.path])}`);
+  }
 
-  const known = [...requests].find(([, r]) => r.name === name && r.action === action && JSON.stringify(r.what) === JSON.stringify(what));
+  const known = [...requests].find(([, r]) => r.name === name && JSON.stringify(r.what) === JSON.stringify(what));
   let id = known?.[0];
   if (known?.[1].status === 'approved') {
     requests.delete(id);
@@ -680,7 +684,7 @@ function checkApproval(name, action, body) {
     need(typeof reason === 'string' && reason.trim().length > 4 && reason.trim().length <= 200, 'Say in one short sentence, at most 200 characters, why you need this (reason).');
     need([...requests.values()].filter(r => r.status === 'pending').length < 20, 'Too many open requests. Wait for the user.');
     id = crypto.randomBytes(12).toString('hex');
-    requests.set(id, { name, action, what, reads, reason: reason.trim(), status: 'pending', until: now + 60 * MINUTE });
+    requests.set(id, { name, what, reads, reason: reason.trim(), status: 'pending', until: now + 60 * MINUTE });
     audit(`asked ${record}`);
   }
   const url = `https://${hostOf(APPROVE)}/${id}`;
@@ -705,11 +709,14 @@ async function approvalPage(req, res) {
     let body = '';
     for await (const chunk of req) if ((body += chunk).length > 200) return page(400, messagePage(lang, 'failed'));
     const decision = new URLSearchParams(body).get('decision');
-    if (!['once', 'window', 'deny'].includes(decision) || (decision === 'window' && !request.reads)) return page(400, messagePage(lang, 'failed'));
+    if (!['allow', 'deny'].includes(decision)) return page(400, messagePage(lang, 'failed'));
     audit(`${decision} ${request.name}: ${JSON.stringify(request.what)}`);
-    if (decision === 'window') {
-      windows.set(request.name, Date.now() + WINDOW);
-      for (const [other, r] of requests) if (r.reads && r.name === request.name) requests.delete(other);
+    if (decision === 'allow' && request.reads) {
+      const [kind, url] = request.what;
+      if (!windows.has(request.name)) windows.set(request.name, new Map());
+      windows.get(request.name).set(url ?? 'all', Date.now() + WINDOW);
+      requests.delete(id);
+      if (kind === 'all') for (const [other, r] of requests) if (r.reads && r.name === request.name) requests.delete(other);
     } else {
       request.status = decision === 'deny' ? 'refused' : 'approved';
       request.until = Date.now() + WINDOW;
