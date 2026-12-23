@@ -22,7 +22,8 @@ deploy that one. Build tools empty their output folder and would delete `.deploy
 - Answer `/` without an error and without changing data: every start is checked there. Use `--health /path` if `/` cannot.
 - Store everything that must last in `DATA_DIR` (files, SQLite) or PostgreSQL. The app's own folder is read-only and
   replaced on every deploy.
-- Create missing tables at startup, so the first deploy works on an empty database.
+- Create missing tables and run migrations at startup, not in the build. Builds have no `DATABASE_URL` or `DATA_DIR` and
+  cannot connect to running apps. The first deploy starts with an empty database.
 - Commit `package-lock.json`, and give exact versions in `requirements.txt`. Otherwise an update can break the app.
 
 Set by the server: `PORT`, `DATA_DIR`, `DATABASE_URL` (with PostgreSQL) and `APP_URL`, the public address. Other settings

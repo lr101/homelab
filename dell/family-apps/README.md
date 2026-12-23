@@ -29,11 +29,14 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
   an app gets a link to `https://approve.<papa|maxim|apps>.dell.lr-projects.de`. There, the user signs in with Pocket ID,
   sees what the agent wants and why, and decides. Reading is allowed for 1 hour, either one page or everything (all pages,
   the database and the logs); every change of data needs its own approval. The page does not show SQL, the log does. `apps-data/approvals.log` records this.
+- **Builds see no live data:** they run as another system user, without the database login and data folder, and cannot
+  connect to running apps. They do get the app's settings.
 - **Backups:** daily, and before every deploy or change to the data. The last 7 of each kind are kept.
 
 | File | Purpose |
 | :--- | :--- |
 | `Dockerfile`, `server.mjs` | The apps container: builds, starts and checks apps, and sets up Caddy in front of them |
+| `confine.py` | Keeps builds from connecting to running apps |
 | `approval-page.mjs` | The page for approving access to live data |
 | `skill/` | Instructions, command and MCP server for the agents, mounted read-only into the T3 containers |
 | `skill/capabilities.md` | What can run and how it connects. Update it when the `Dockerfile` or limits change |
@@ -75,7 +78,7 @@ It runs in the T3 container because it reads the app's folder there.
 ## What the approval does not stop
 
 - **Deploys need no approval, and deployed code can use the app's data.** An agent that ignores its rules could deploy code
-  that sends data somewhere, or a build script that prints it: builds run with the app's database login and data folder.
+  that sends data somewhere.
 - **Do not sign in to Pocket ID in T3's built-in browser.** Agents can use that browser and approve their own requests.
 - Opening a page can also trigger something in some apps, so the hour for reading is not strictly read-only for pages.
 - Everyone in the group of an app address can approve requests for those apps.

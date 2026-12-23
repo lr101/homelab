@@ -201,6 +201,38 @@ class AppsTest(unittest.TestCase):
         self.assertIn("v1", self.page("shop"))
         self.assertIn("Restarting in", self.apps("logs", "shop"))
 
+    def test_failed_build_sees_no_live_data(self):
+        self.apps("deploy", self.node_app("live", "v1"), "--name", "live", "--postgres", "--env", "FLAVOR=red")
+        state = json.loads((self.dir / "srv/state.json").read_text())["apps"]["live"]
+        first = int(self.env["APPS_FIRST_PORT"])
+        ports = [p for p in range(first, first + 1000) if self.answers(p)]
+        self.assertTrue(ports)  # the running app
+        (self.dir / "src/live/build.js").write_text("""
+            const net = require('net'), e = process.env;
+            console.log(`url=${e.DATABASE_URL} data=${e.DATA_DIR} flavor=${e.FLAVOR} home=${e.HOME}`);
+            const own = net.createServer(s => s.end()).listen(0, '127.0.0.1', async () => {
+              for (const port of [PORTS, own.address().port]) await new Promise(done => net.connect(port, '127.0.0.1')
+                .on('connect', () => { console.log(`port ${port} open`); done(); })
+                .on('error', error => { console.log(`port ${port} ${error.code}`); done(); }));
+              process.exit(e.FLAVOR === 'fail' ? 1 : 0);
+            });""".replace("PORTS", ", ".join(map(str, [*ports, self.pg_port, self.api]))))
+        package = self.dir / "src/live/package.json"
+        package.write_text(json.dumps({"name": "x", "scripts": {"start": "node server.js", "build": "node build.js"}}))
+        output = self.apps("deploy", self.dir / "src/live")
+        self.assertIn("url=undefined data=undefined flavor=red", output)
+        self.assertIn("builds/live", output)
+        self.assertNotIn(state["dbPassword"], output)
+        for port in [*ports, self.pg_port, self.api]:
+            self.assertIn(f"port {port} EACCES", output)
+        self.assertEqual(output.count(" open"), 1)  # its own port
+        self.assertIn("v1 db=0", self.page("live"))
+        self.assertIn("when the app starts", self.apps("deploy", self.dir / "src/live", "--env", "FLAVOR=fail", ok=False))
+        self.assertIn("flavor=red", self.page("live"))
+
+    def answers(self, port):
+        with socket.socket() as s:
+            return s.connect_ex(("127.0.0.1", port)) == 0
+
     def test_failed_first_deploy_leaves_nothing(self):
         app = self.node_app("oops", "v1", "process.exit(1)")
         output = self.apps("deploy", app, "--name", "oops", "--postgres", ok=False)

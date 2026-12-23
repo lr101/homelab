@@ -30,7 +30,9 @@ const KEEP_RELEASES = 3;
 const KEEP_BACKUPS = 7; // of each kind
 const DAY = 24 * 3600 * 1000;
 const NOBODY = 65534; // Caddy
+const BUILDER = 65532; // builds: no access to any app's data, settings files or processes
 const READER = 65533; // psql for approved reading: no access to any file or app
+const CONFINE = new URL('confine.py', import.meta.url).pathname;
 const isRoot = process.getuid() === 0; // false only in tests
 
 if (!DOMAIN || !PG.PGHOST || !PG.PGPASSWORD || !process.env.APPS_WEB_HOST || !process.env.APPS_API_HOST) {
@@ -178,14 +180,21 @@ function tail(file, lines) {
   return text.split('\n').slice(-lines - 1).join('\n');
 }
 
-function appEnv(name, app) {
+function buildEnv(name, app) {
   const dir = releaseDir(name, app.release);
   return {
     LANG: 'C.UTF-8', PYTHONUNBUFFERED: '1', ...app.env,
     PATH: `${dir}/.venv/bin:${dir}/node_modules/.bin:${process.env.PATH}`,
+    HOME: at('builds', name),
+    APP_URL: `https://${hostOf(name)}`,
+  };
+}
+
+function appEnv(name, app) {
+  return {
+    ...buildEnv(name, app),
     HOME: at('home', name),
     DATA_DIR: at('data', name),
-    APP_URL: `https://${hostOf(name)}`,
     ...(app.dbPassword && {
       DATABASE_URL: `postgres://${dbName(name)}:${app.dbPassword}@${PG.PGHOST}:${PG.PGPORT}/${dbName(name)}`,
     }),
@@ -379,12 +388,28 @@ async function activate(name, app) {
   await stop(old);
 }
 
+/** The agent sees what a build prints, so a build gets nothing that leads to live data: it runs as another user, without
+ * DATABASE_URL and DATA_DIR, and cannot connect to running apps. */
 async function build(name, app, log) {
+  // These two kinds of connection get past confine.py. The stack's docker-compose.yml switches them off.
+  for (const setting of isRoot ? ['net/mptcp/enabled', 'net/ipv4/tcp_fastopen'] : []) {
+    const file = `/proc/sys/${setting}`;
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim() !== '0') {
+      throw new UserError(`The server is not set up completely: ${setting} must be 0 (sysctls in docker-compose.yml).`);
+    }
+  }
+  const ports = [PG.PGPORT, WEB_PORT, API_PORT, `${FIRST_PORT}-${FIRST_PORT + 999}`].join();
   const dir = releaseDir(name, app.release);
   const has = file => fs.existsSync(path.join(dir, file));
   const step = async (command, ...args) => {
     log(`$ ${command} ${args.join(' ')}\n`);
-    await run(command, args, { cwd: dir, log, seconds: BUILD_SECONDS, env: { npm_config_update_notifier: 'false', ...appEnv(name, app) }, ...runAs(app.uid) });
+    try {
+      await run('python3', ['-I', CONFINE, ports, command, ...args], { cwd: dir, log, seconds: BUILD_SECONDS,
+        env: { npm_config_update_notifier: 'false', ...buildEnv(name, app) }, ...runAs(BUILDER) });
+    } catch {
+      throw new UserError(`${command} failed, see above. Builds have no DATABASE_URL, DATA_DIR or access to running apps: `
+        + 'do such steps, for example migrations, when the app starts.');
+    }
   };
   app.root = '.';
   let start = app.startOption;
@@ -448,11 +473,12 @@ async function deploy(name, archive, options, log) {
 
   let ownDb = false;
   try {
-    const dir = makeDir(releaseDir(name, app.release), app.uid, 0o755);
+    const dir = makeDir(releaseDir(name, app.release), BUILDER, 0o755);
+    makeDir(at('builds', name), BUILDER, 0o755); // caches, and Python versions that the app uses
     makeDir(at('home', name), app.uid);
     makeDir(at('data', name), app.uid);
-    if (isRoot) fs.chownSync(archive, app.uid, app.uid);
-    await run('tar', ['-xzf', archive, '--no-same-owner', '--no-same-permissions'], { cwd: dir, ...runAs(app.uid) });
+    if (isRoot) fs.chownSync(archive, BUILDER, BUILDER);
+    await run('tar', ['-xzf', archive, '--no-same-owner', '--no-same-permissions'], { cwd: dir, ...runAs(BUILDER) });
     if (options.postgres && !app.dbPassword) {
       ownDb = true;
       await createDb(name, app);
@@ -465,7 +491,7 @@ async function deploy(name, archive, options, log) {
   } catch (error) {
     fs.rmSync(releaseDir(name, app.release), { recursive: true, force: true });
     if (ownDb) await dropDb(name).catch(console.error);
-    if (!existing) for (const part of ['releases', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
+    if (!existing) for (const part of ['releases', 'builds', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
     if (error instanceof UserError) {
       error.message += existing ? '\n\nNothing changed: the previous version is still online.' : '\n\nThe app was not created.';
     }
@@ -602,7 +628,7 @@ const ACTIONS = {
     windows.delete(name);
     for (const [id, request] of requests) if (request.name === name) requests.delete(id);
     if (app.dbPassword) await dropDb(name);
-    for (const part of ['releases', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
+    for (const part of ['releases', 'builds', 'home', 'data']) fs.rmSync(at(part, name), { recursive: true, force: true });
     if (kept) log(`Its data is kept on the server as backup ${kept}\n`);
   },
 };
@@ -817,7 +843,7 @@ let shuttingDown = false;
 if (fs.existsSync(STATE)) state = JSON.parse(fs.readFileSync(STATE, 'utf8'));
 fs.mkdirSync(ROOT, { recursive: true });
 fs.rmSync(at('uploads'), { recursive: true, force: true });
-for (const dir of ['uploads', 'releases', 'home', 'data', 'logs', 'backups']) fs.mkdirSync(at(dir), { recursive: true });
+for (const dir of ['uploads', 'releases', 'builds', 'home', 'data', 'logs', 'backups']) fs.mkdirSync(at(dir), { recursive: true });
 for (const dir of ['logs', 'backups']) fs.chmodSync(at(dir), 0o700);
 fs.chmodSync(at('uploads'), 0o711);
 
