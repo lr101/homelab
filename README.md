@@ -96,12 +96,15 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 | :--- | :---  | :----- | :--- | :----: | :----: | :--: |
 | **t3-code** | T3 Code | [code](https://code.dell.lr-projects.de), [*](https://*.dev.dell.lr-projects.de) | - | - | ✅ | ✅ |
 |  | T3 Code Apps | - | - | - | manual | ✅ |
+|  | T3 Code Apps Relay | - | - | - | manual | - |
 |  | T3 Code Postgres | - | - | - | manual | - |
 | **t3-code-dad** | T3 Code Dad | [code-dad](https://code-dad.dell.lr-projects.de) | - | - | manual | ✅ |
 |  | T3 Code Dad Apps | - | - | - | manual | ✅ |
+|  | T3 Code Dad Apps Relay | - | - | - | manual | - |
 |  | T3 Code Dad Postgres | - | - | - | manual | - |
 | **t3-code-maxim** | T3 Code Maxim | [maxim-ai](https://maxim-ai.dell.lr-projects.de) | - | - | manual | ✅ |
 |  | T3 Code Maxim Apps | - | - | - | manual | ✅ |
+|  | T3 Code Maxim Apps Relay | - | - | - | manual | - |
 |  | T3 Code Maxim Postgres | - | - | - | manual | - |
 | **traefik** | Reverse Proxy | [traefik](https://traefik.dell.lr-projects.de) | `443, 80` | - | ✅ | ✅ |
 
