@@ -50,6 +50,7 @@ locations:
         - '*/postgres/*'
         - '*/library/thumbs/*'
         - '*/library/encoded-video/*'
+        - '*/immich-app/cache/*'
   
   jellyfin:
     from:
@@ -135,3 +136,22 @@ locations:
     forget: prune
     monitors:
     - stats
+
+  hiring-scraper:
+    from:
+    - ./hiring_scraper
+    to:
+    - local
+    - nas
+    forget: prune
+    monitors:
+    - stats
+    options:
+      backup:
+        exclude:
+        # The live Postgres folder is not consistent while running; the hook's
+        # pg_dump in hiring_scraper/.backup is backed up instead.
+        - '*/hiring_db/*'
+    hooks:
+      before:
+      - python3 /hooks/postgres-hook.py hiring_scraper-db-1 postgres hiring --backup-dir /data/hiring_scraper/.backup
