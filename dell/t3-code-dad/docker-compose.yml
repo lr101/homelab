@@ -81,7 +81,7 @@ services:
     volumes:
       - ./apps-data:/srv/apps
     networks:
-      default:
+      commands:
         aliases: [apps-for-t3]
       db:
       apps-papa:
@@ -98,6 +98,32 @@ services:
           cpus: '1.5'
           memory: 1536M
           pids: 1000
+
+  # Passes the agent's commands on to the apps container, which T3 cannot reach itself (see ../family-apps/relay.mjs).
+  t3-code-dad-apps-relay:
+    build: ../family-apps
+    container_name: t3-code-dad-apps-relay
+    command: ["node", "/opt/family-apps/relay.mjs"]
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - RELAY_HOST=relay-for-t3
+      - APPS_API_HOST=apps-for-t3
+    healthcheck:
+      disable: true
+    networks:
+      default:
+        # T3 uses the first name (APPS_URL).
+        aliases: [t3-code-dad-apps, relay-for-t3]
+      commands:
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
   t3-code-dad-postgres:
     image: postgres:17
@@ -120,8 +146,10 @@ services:
 networks:
   frontend:
     external: true
-  # T3 and the apps container.
+  # T3 and the relay. Keep the apps container out: T3 could open its apps without approval.
   default:
+  # The relay and the apps container.
+  commands:
   # The apps container and PostgreSQL. T3 is not on it.
   db:
     internal: true

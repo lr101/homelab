@@ -17,11 +17,13 @@ Each person's stack has its own T3, apps and PostgreSQL containers. Their apps a
 ```text
 browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
                                              ▲
-                         T3 Code (agent) ────┘ deploy commands
+              T3 Code (agent) ─▶ relay ──────┘ commands only
 ```
 
 - **No access to the server:** the apps containers cannot control Docker. An agent can only send the commands in
   [`skill/SKILL.md`](skill/SKILL.md) to its own apps container.
+- **No way around the sign-in:** T3 and the apps container share no network. The relay passes on only the port for commands,
+  so an agent cannot open an app's own port.
 - **Broken versions do not go online:** a new version is built and started next to the old one, and replaces it only if
   it answers. Agents cannot change files of running apps.
 - **Each app is separate:** own system user, own data folder, own database and login. T3 has no database password.
@@ -29,6 +31,7 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
   an app gets a link to `https://approve.<papa|maxim|apps>.dell.lr-projects.de`. There, the user signs in with Pocket ID,
   sees what the agent wants and why, and decides. Reading is allowed for 1 hour, either one page or everything (all pages,
   the database and the logs); every change of data needs its own approval. The page does not show SQL, the log does. `apps-data/approvals.log` records this.
+  The agent notices the decision and continues by itself.
 - **Builds see no live data:** they run as another system user, without the database login and data folder, and cannot
   connect to running apps. They do get the app's settings.
 - **Backups:** daily, and before every deploy or change to the data. The last 7 of each kind are kept.
@@ -36,6 +39,7 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 | File | Purpose |
 | :--- | :--- |
 | `Dockerfile`, `server.mjs` | The apps container: builds, starts and checks apps, and sets up Caddy in front of them |
+| `relay.mjs` | Passes commands from T3 on to the apps container |
 | `confine.py` | Keeps builds from connecting to running apps |
 | `approval-page.mjs` | The page for approving access to live data |
 | `skill/` | Instructions, command and MCP server for the agents, mounted read-only into the T3 containers |

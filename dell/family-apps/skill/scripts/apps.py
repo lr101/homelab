@@ -10,6 +10,7 @@ import re
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.parse
 import uuid
 from pathlib import Path
@@ -63,7 +64,11 @@ def change(path, body=None, headers=None):
     except ValueError:
         fail("the connection broke off. Check with: list")
     if result.get("approval"):
-        print(f"APPROVAL NEEDED. {result['error']}", flush=True)
+        print(f"""APPROVAL NEEDED. {result['error']}
+1. Give the user this link in a message they can see. Never open it yourself.
+2. Run this command, which ends when they have decided. In the background if that wakes you up, otherwise with a long timeout:
+   python3 {Path(__file__).resolve()} wait {result['approval'].rsplit('/', 1)[1]}
+3. If they approved, repeat exactly the same command.""", flush=True)
         sys.exit(3)
     if not result["ok"]:
         fail(result["error"])
@@ -151,6 +156,17 @@ def fetch(args):
     change(f"/apps/{args.name}/fetch", {"path": args.path, "bytes": args.bytes, "all": args.all, "reason": args.reason})
 
 
+def wait(args):
+    """Until the user has decided. The server forgets unanswered requests after an hour."""
+    while (status := get(f"/approvals/{args.id}")["status"]) == "pending":
+        time.sleep(2)
+    if status == "refused":
+        fail("the user refused. Accept it: do not ask again or look for another way")
+    if status != "approved":
+        fail("nobody answered within an hour, or the request was used already. Ask the user before you request it again")
+    print("Approved. Repeat exactly the same command now.")
+
+
 def show_list(_):
     found = get("/apps")
     print(f"Apps are at https://NAME.{found['domain']}")
@@ -197,6 +213,7 @@ def main():
     sub.add_argument("--update", action="store_true", help="replace an app that came from another folder")
 
     command("list", show_list, "all apps", app=False)
+    command("wait", wait, "wait until the user has approved or refused a request", app=False).add_argument("id")
     command("status", show_status, "state, link, versions, backups and names of settings")
     command("capabilities", lambda _: print(CAPABILITIES.read_text()), "what can run and how it connects", app=False)
     sub = command("logs", lambda a: change(f"/apps/{a.name}/logs", {"lines": a.lines, "reason": a.reason}), "output of the app", approval=True)

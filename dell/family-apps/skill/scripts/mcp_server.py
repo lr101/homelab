@@ -20,7 +20,8 @@ available, read it before the first deploy. In short:
 - Call list_apps first. Use a new name for a new app. Replace, restore, delete or change the data of an app only if the
   user clearly asked for that app, and say first what will be lost.
 - Pages, logs and the database of an app can contain personal data. The tools for them need a reason and return a link:
-  give it to the user and stop. Repeat the same call after they approved it. Never look for a way around this.
+  show it to the user, wait with the command that is printed with it, then repeat the same call. The user does not have to
+  tell you that they approved. Never look for a way around this.
 - Test locally with made-up data, then deploy. The deploy itself checks that the app answers. If a new version is broken,
   roll back first.
 - Apps listen on PORT, store files in DATA_DIR, and use PostgreSQL through DATABASE_URL.

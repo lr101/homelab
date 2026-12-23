@@ -358,6 +358,35 @@ class AppsTest(unittest.TestCase):
         # Apps never see the visitor's sign-in.
         self.assertIn("cookie=a=1; b=2 ", self.visit("private", Cookie="a=1; TraefikOidcAuthAppsPapa.Session.0=x; b=2")[1])
 
+    def test_waiting_for_the_decision(self):
+        self.apps("deploy", self.node_app("slow", "v1"), "--name", "slow", "--postgres")
+        change = ["sql", "slow", "DELETE FROM visits", "--write"]
+        for command, decision, message in (["fetch", "slow"], "allow", "Approved"), (change, "allow", "Approved"), (["logs", "slow"], "deny", "refused"):
+            output = self.apps(*command, ok=False, decision=None)
+            link = self.link_in(output)
+            self.assertIn(f"wait {link[1:]}", output)
+            waiting = subprocess.Popen([sys.executable, CLI, "wait", link[1:]], env=self.env, text=True,
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            time.sleep(1)
+            self.assertIsNone(waiting.poll())
+            self.assertEqual(self.decide(link, decision), 200)
+            self.assertIn(message, waiting.communicate(timeout=10)[0])
+            self.assertEqual(waiting.returncode == 0, decision == "allow")
+            self.apps(*command, ok=decision == "allow", decision=None)
+        self.assertIn("nobody answered", self.run_command("wait", "abc").stderr)
+
+    def test_relay(self):
+        relay = subprocess.Popen(["node", HERE / "relay.mjs"], stdout=subprocess.PIPE, text=True,
+                                 env={**self.env, "RELAY_HOST": "127.0.0.4"})
+        self.addCleanup(lambda: (relay.kill(), relay.wait(), relay.stdout.close()))
+        self.assertIn("127.0.0.4", relay.stdout.readline())
+        env = {**self.env, "APPS_URL": f"http://127.0.0.4:{self.api}"}
+        site = self.folder("relayed", index__html="hello", big__bin=secrets.token_hex(4_000_000))  # does not compress away
+        for command in (["deploy", site, "--name", "relayed"], ["list"]):
+            result = subprocess.run([sys.executable, CLI, *command], env=env, capture_output=True, text=True)
+            self.assertIn("https://relayed.", result.stdout, result.stderr)
+        self.assertEqual(self.page("relayed"), "hello")
+
     def test_names_do_not_collide(self):
         self.apps("deploy", self.folder("a", index__html="a"), "--name", "same")
         other = self.folder("b", index__html="b")
