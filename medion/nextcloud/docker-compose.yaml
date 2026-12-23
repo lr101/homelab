@@ -1,14 +1,20 @@
 services:
   nextcloud:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # official image so watchtower can update it; OCR deps are installed at start by install-ocr.sh
+    image: nextcloud:35
+    entrypoint: ["/install-ocr.sh", "/entrypoint.sh"]
+    # resolve own domains to the local traefik, so self-checks/cron don't go out via the VPS (OIDC-protected)
+    extra_hosts:
+    - "nextcloud.lr-projects.de:host-gateway"
+    - "nextcloud.medion.lr-projects.de:host-gateway"
+    command: ["apache2-foreground"]
     restart: always
     annotations:
     - de.lr-projects.description=File sharing and collaboration
     - de.lr-projects.sso=true
     volumes:
     - ./nextcloud_data:/var/www/html
+    - ./install-ocr.sh:/install-ocr.sh:ro
     networks:
     - frontend
     - backend-nextcloud
@@ -20,8 +26,13 @@ services:
     - traefik.http.routers.nextcloud.tls.certresolver=cloudflare
     - traefik.docker.network=frontend
     - traefik.http.services.nextcloud.loadbalancer.server.port=80
+    # HSTS + https CalDAV/CardDAV discovery redirect (apache behind the proxy would redirect to http://)
+    - traefik.http.routers.nextcloud.middlewares=nextcloud-dav,nextcloud-headers
+    - traefik.http.middlewares.nextcloud-headers.headers.stsSeconds=15552000
+    - traefik.http.middlewares.nextcloud-dav.redirectregex.regex=^https://(.*)/.well-known/(card|cal)dav
+    - traefik.http.middlewares.nextcloud-dav.redirectregex.replacement=https://$${1}/remote.php/dav/
+    - traefik.http.middlewares.nextcloud-dav.redirectregex.permanent=true
     - com.centurylinklabs.watchtower.enable=true
-    - com.centurylinklabs.watchtower.depend-on=nextcloud
     env_file: .env
     environment:
     - MYSQL_HOST=database
@@ -42,11 +53,48 @@ services:
           cpus: '2'
           memory: 2.5G
 
+  cron:
+    # same image as nextcloud; needs ocrmypdf too, workflow_ocr jobs run here
+    image: nextcloud:35
+    entrypoint: ["/install-ocr.sh", "/cron.sh"]
+    # resolve own domains to the local traefik, so self-checks/cron don't go out via the VPS (OIDC-protected)
+    extra_hosts:
+    - "nextcloud.lr-projects.de:host-gateway"
+    - "nextcloud.medion.lr-projects.de:host-gateway"
+    restart: always
+    labels:
+    - com.centurylinklabs.watchtower.enable=true
+    volumes:
+    - ./nextcloud_data:/var/www/html
+    - ./install-ocr.sh:/install-ocr.sh:ro
+    networks:
+    - backend-nextcloud
+    env_file: .env
+    environment:
+    - MYSQL_HOST=database
+    - MYSQL_USER=nextcloud
+    - MYSQL_PASSWORD=${NEXTCLOUD_DB_PASSWORD}
+    - MYSQL_DATABASE=nextcloud
+    - REDIS_HOST_PASSWORD=${REDIS_PASSWORD}
+    - REDIS_HOST=redis
+    depends_on:
+    - nextcloud
+    - database
+    - redis
+    - elasticsearch
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
   elasticsearch:
     image: elasticsearch:9.5.5
     container_name: nextcloud_elasticsearch
     networks:
     - backend-nextcloud
+    labels:
+    - com.centurylinklabs.watchtower.enable=true
     environment:
       - discovery.type=single-node
       - bootstrap.memory_lock=true
@@ -70,6 +118,8 @@ services:
 
   database:
     image: mariadb:11.8
+    # tuning for nextcloud serverinfo database checks
+    command: ["--tmp-table-size=64M", "--max-heap-table-size=64M", "--innodb-log-file-size=256M"]
     restart: always
     env_file: .env
     networks:
@@ -115,6 +165,7 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+      - backend-nextcloud  # cron container (previews, healthcheck) reaches it here
     labels:
     - traefik.enable=true
     - traefik.http.routers.office.rule=Host(`office.lr-projects.de`) || Host(`office.medion.lr-projects.de`)
