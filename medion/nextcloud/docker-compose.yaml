@@ -117,7 +117,7 @@ services:
           memory: 1G
 
   database:
-    image: mariadb:11.8
+    image: mariadb:13.1
     # tuning for nextcloud serverinfo database checks
     command: ["--tmp-table-size=64M", "--max-heap-table-size=64M", "--innodb-log-file-size=256M"]
     restart: always
