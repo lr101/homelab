@@ -12,6 +12,8 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { languageOf, listPage, messagePage, requestPage } from './approval-page.mjs';
+
 const ROOT = process.env.APPS_ROOT ?? '/srv/apps';
 const DOMAIN = process.env.APPS_DOMAIN;
 const WEB_PORT = Number(process.env.APPS_WEB_PORT ?? 8080);
@@ -686,52 +688,24 @@ function checkApproval(name, action, body) {
     + 'Give them this link, stop, and repeat the same command after they say they approved it.', url);
 }
 
-const TEXTS = {
-  en: {
-    title: 'Approve access', none: 'Nothing is waiting for your approval.', gone: 'This request has expired or was already used.',
-    logs: 'Read what the app logged', page: 'Open this page of the app and read it', read: 'Read from the database',
-    write: 'Change the database (a backup is made first)', restore: 'Replace all current data with this backup',
-    delete: 'Delete the app and its data (a last backup is kept)', app: 'App', asks: 'Your agent wants to', reason: 'Its reason',
-    once: 'Allow once', window: 'Allow all reading in this app for 15 minutes', deny: 'Refuse',
-    windowHint: 'For 15 minutes, the agent could read everything in this app: pages, database and logs. Opening a page can also trigger actions.',
-    approved: 'Approved. Tell your agent to continue.', refused: 'Refused.',
-  },
-  de: {
-    title: 'Zugriff freigeben', none: 'Es wartet nichts auf deine Freigabe.', gone: 'Diese Anfrage ist abgelaufen oder wurde schon verwendet.',
-    logs: 'die Protokolle der App lesen', page: 'diese Seite der App öffnen und lesen', read: 'aus der Datenbank lesen',
-    write: 'die Datenbank ändern (vorher wird gesichert)', restore: 'alle aktuellen Daten durch diese Sicherung ersetzen',
-    delete: 'die App und ihre Daten löschen (eine letzte Sicherung bleibt)', app: 'App', asks: 'Dein Agent möchte', reason: 'Seine Begründung',
-    once: 'Einmal erlauben', window: 'Alles Lesen in dieser App 15 Minuten erlauben', deny: 'Ablehnen',
-    windowHint: '15 Minuten lang könnte der Agent alles in dieser App lesen: Seiten, Datenbank und Protokolle. Das Öffnen einer Seite kann auch etwas auslösen.',
-    approved: 'Freigegeben. Sag deinem Agenten, dass er weitermachen soll.', refused: 'Abgelehnt.',
-  },
-};
-const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-
 async function approvalPage(req, res) {
-  const lang = /^de\b/i.test(req.headers['accept-language'] ?? '') ? 'de' : 'en';
-  const t = TEXTS[lang];
-  const page = (status, body) => res.writeHead(status, {
+  const lang = languageOf(req);
+  const page = (status, html) => res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin',
     'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-  }).end(`<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${t.title}</title><style>
-:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;border:1px solid #8888;border-radius:.5rem}
-button{display:block;width:100%;font:inherit;padding:.75rem;margin:.75rem 0;border:1px solid #8888;border-radius:.5rem;cursor:pointer}
-dt{font-weight:600}dd{margin:0 0 1rem}small{display:block}</style><h1>${t.title}</h1>${body}`);
+  }).end(html);
   const id = req.url.slice(1);
   const request = requests.get(id);
   const open = request?.status === 'pending' && request.until > Date.now();
 
   if (req.method === 'POST') {
     // Another app's page must not be able to press the button for the user.
-    if (req.headers.origin !== `https://${hostOf(APPROVE)}`) return page(403, '');
-    if (!open) return page(410, `<p>${t.gone}</p>`);
+    if (req.headers.origin !== `https://${hostOf(APPROVE)}`) return page(403, messagePage(lang, 'failed'));
+    if (!open) return page(410, messagePage(lang, 'gone'));
     let body = '';
-    for await (const chunk of req) if ((body += chunk).length > 200) return page(400, '');
+    for await (const chunk of req) if ((body += chunk).length > 200) return page(400, messagePage(lang, 'failed'));
     const decision = new URLSearchParams(body).get('decision');
-    if (!['once', 'window', 'deny'].includes(decision) || (decision === 'window' && !request.reads)) return page(400, '');
+    if (!['once', 'window', 'deny'].includes(decision) || (decision === 'window' && !request.reads)) return page(400, messagePage(lang, 'failed'));
     audit(`${decision} ${request.name}: ${JSON.stringify(request.what)}`);
     if (decision === 'window') {
       windows.set(request.name, Date.now() + WINDOW);
@@ -740,19 +714,14 @@ dt{font-weight:600}dd{margin:0 0 1rem}small{display:block}</style><h1>${t.title}
       request.status = decision === 'deny' ? 'refused' : 'approved';
       request.until = Date.now() + WINDOW;
     }
-    return page(200, `<p>${decision === 'deny' ? t.refused : t.approved}</p>`);
+    return page(200, messagePage(lang, decision === 'deny' ? 'refused' : 'approved'));
   }
   if (id === '') {
     const waiting = [...requests].filter(([, r]) => r.status === 'pending' && r.until > Date.now());
-    return page(200, waiting.length
-      ? `<ul>${waiting.map(([key, r]) => `<li><a href="/${key}">${escape(r.name)}: ${t[r.what[0]]}</a>`).join('')}</ul>` : `<p>${t.none}</p>`);
+    return page(200, listPage(lang, waiting));
   }
-  if (!open) return page(410, `<p>${t.gone}</p>`);
-  const [kind, detail] = request.what;
-  return page(200, `<dl><dt>${t.app}<dd>${escape(request.name)}<dt>${t.asks}<dd>${t[kind]}${detail ? `<pre>${escape(detail)}</pre>` : ''}
-<dt>${t.reason}<dd>${escape(request.reason)}</dl><form method="post">
-<button name="decision" value="once">${t.once}</button><button name="decision" value="deny">${t.deny}</button>
-${request.reads ? `<button name="decision" value="window">${t.window}</button><small>${t.windowHint}</small>` : ''}</form>`);
+  if (!open) return page(410, messagePage(lang, 'gone'));
+  return page(200, requestPage(lang, request));
 }
 
 const describe = ([name, app]) => ({

@@ -33,6 +33,7 @@ browser ─▶ Traefik (Pocket ID group) ─▶ apps container ─▶ PostgreSQL
 | File | Purpose |
 | :--- | :--- |
 | `Dockerfile`, `server.mjs` | The apps container: builds, starts and checks apps, and sets up Caddy in front of them |
+| `approval-page.mjs` | The page for approving access to live data |
 | `skill/` | Instructions, command and MCP server for the agents, mounted read-only into the T3 containers |
 | `skill/capabilities.md` | What can run and how it connects. Update it when the `Dockerfile` or limits change |
 | `tests/` | End-to-end tests without Docker |
