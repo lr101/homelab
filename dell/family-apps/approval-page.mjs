@@ -3,34 +3,26 @@
 
 const TEXTS = {
   en: {
-    title: 'Approve access', asks: 'Your agent wants to', app: 'App', reason: 'Its reason',
-    logs: 'read what the app logged', page: 'open and read this page', read: 'read from the database',
-    write: 'change the database', restore: 'replace all current data with a backup', delete: 'delete the app and its data',
-    detail: { page: 'Page', read: 'Query', write: 'Command', restore: 'Backup' },
-    note: { write: 'A backup is made first.', restore: 'The current data is backed up first.', delete: 'A last backup is kept on the server.' },
-    once: 'Allow only this, once', write_once: 'Allow this change', restore_once: 'Allow replacing', delete_once: 'Allow deleting', deny: 'Refuse',
-    hour: 'Allow reading for 1 hour',
-    hourHint: 'Covers every page, database queries and the logs of this app. Opening a page can also trigger actions.',
-    approved: 'Approved', approvedHint: 'Tell your agent to continue.',
-    refused: 'Refused', refusedHint: 'Your agent gets no access.',
-    waiting: 'Waiting for you', none: 'Nothing to approve', noneHint: 'Requests from your agent appear here.',
-    gone: 'No longer valid', goneHint: 'This request has expired or was already answered. Your agent can ask again.',
-    failed: 'That did not work', failedHint: 'Open the link from your agent again.',
+    title: 'Approval', reason: 'Reason', access: 'Access',
+    ask: { read: 'Read', write: 'Change', restore: 'Reset', delete: 'Delete' },
+    page: 'All pages', data: 'Database, read only', logs: 'Logs',
+    write: ['Changes the database', 'Backup first'], restore: ['Replaces all data with this backup', 'Backup first'],
+    delete: ['Deletes the app and all data', 'Last backup is kept'],
+    hour: 'Allow for 1 hour', once: { page: 'Only this page', read: 'Only this query', logs: 'Only the logs, once' }, allow: 'Allow', deny: 'Refuse',
+    approved: 'Approved', approvedHint: 'Tell your agent to continue.', refused: 'Refused',
+    waiting: 'Waiting for you', none: 'Nothing to approve',
+    gone: 'No longer valid', goneHint: 'Your agent can ask again.', failed: 'That did not work', failedHint: 'Open the link again.',
   },
   de: {
-    title: 'Zugriff freigeben', asks: 'Dein Agent möchte', app: 'App', reason: 'Seine Begründung',
-    logs: 'die Protokolle der App lesen', page: 'diese Seite öffnen und lesen', read: 'aus der Datenbank lesen',
-    write: 'die Datenbank ändern', restore: 'alle aktuellen Daten durch eine Sicherung ersetzen', delete: 'die App und ihre Daten löschen',
-    detail: { page: 'Seite', read: 'Abfrage', write: 'Befehl', restore: 'Sicherung' },
-    note: { write: 'Vorher wird gesichert.', restore: 'Die aktuellen Daten werden vorher gesichert.', delete: 'Eine letzte Sicherung bleibt auf dem Server.' },
-    once: 'Nur das, einmal erlauben', write_once: 'Änderung erlauben', restore_once: 'Ersetzen erlauben', delete_once: 'Löschen erlauben', deny: 'Ablehnen',
-    hour: 'Lesen für 1 Stunde erlauben',
-    hourHint: 'Gilt für alle Seiten, Datenbankabfragen und die Protokolle dieser App. Das Öffnen einer Seite kann auch etwas auslösen.',
-    approved: 'Freigegeben', approvedHint: 'Sag deinem Agenten, dass er weitermachen soll.',
-    refused: 'Abgelehnt', refusedHint: 'Dein Agent bekommt keinen Zugriff.',
-    waiting: 'Wartet auf dich', none: 'Nichts freizugeben', noneHint: 'Anfragen deines Agenten erscheinen hier.',
-    gone: 'Nicht mehr gültig', goneHint: 'Diese Anfrage ist abgelaufen oder schon beantwortet. Dein Agent kann neu fragen.',
-    failed: 'Das hat nicht geklappt', failedHint: 'Öffne den Link deines Agenten noch einmal.',
+    title: 'Freigabe', reason: 'Grund', access: 'Zugriff',
+    ask: { read: 'Lesen', write: 'Ändern', restore: 'Zurücksetzen', delete: 'Löschen' },
+    page: 'Alle Seiten', data: 'Datenbank, nur lesen', logs: 'Protokolle',
+    write: ['Ändert die Datenbank', 'Vorher Sicherung'], restore: ['Ersetzt alle Daten durch diese Sicherung', 'Vorher Sicherung'],
+    delete: ['Löscht die App und alle Daten', 'Letzte Sicherung bleibt'],
+    hour: '1 Stunde erlauben', once: { page: 'Nur diese Seite', read: 'Nur diese Abfrage', logs: 'Nur die Protokolle, einmal' }, allow: 'Erlauben', deny: 'Ablehnen',
+    approved: 'Freigegeben', approvedHint: 'Sag deinem Agenten Bescheid.', refused: 'Abgelehnt',
+    waiting: 'Wartet auf dich', none: 'Nichts freizugeben',
+    gone: 'Nicht mehr gültig', goneHint: 'Dein Agent kann neu fragen.', failed: 'Das hat nicht geklappt', failedHint: 'Öffne den Link noch einmal.',
   },
 };
 
@@ -57,20 +49,19 @@ html{background:var(--page);-webkit-text-size-adjust:100%}
 body{min-height:100dvh;font:1rem/1.5 system-ui,sans-serif;color:var(--ink);display:grid;align-content:center;max-width:30rem;margin:auto;padding:1.5rem 1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1.5rem;min-width:0}
 svg{display:block;width:2.75rem;height:2.75rem;padding:.625rem;border-radius:.75rem;background:var(--tint);color:var(--tone);fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:1rem}
-h1{font-size:1.375rem;line-height:1.3;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h1{overflow-wrap:anywhere;font-size:1.375rem;line-height:1.3;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
 header p{margin-top:.375rem;color:var(--soft)}
-dl,ul{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+dl,.links{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--line)}
 dt{font-size:.875rem;color:var(--soft)}
 dd{overflow-wrap:anywhere}dd+dt{margin-top:1rem}
-.app{font-weight:600}
+dd ul{padding-left:1.125rem}dd li{margin-top:.25rem}dd li::marker{color:var(--soft)}
 pre{font:.875rem/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--well);border-radius:.5rem;padding:.625rem .75rem;margin-top:.25rem;max-height:40vh;overflow:auto}
 form{margin-top:1.5rem;display:grid;gap:.625rem}
 button{font:inherit;font-weight:550;min-height:2.875rem;padding:.5rem 1rem;border-radius:.625rem;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;transition:background-color .15s}
 button:hover{background:var(--well)}
 .main{background:var(--fill);border-color:transparent;color:#fff}.main:hover{background:color-mix(in oklch,var(--fill),black 15%)}
-small{font-size:.875rem;color:var(--soft);text-wrap:pretty;margin-bottom:.375rem}
 :focus-visible{outline:2px solid var(--tone);outline-offset:2px}
-ul{list-style:none;padding:.5rem 0 0}li+li{border-top:1px solid var(--line)}
+.links{list-style:none;padding:.5rem 0 0}.links li+li{border-top:1px solid var(--line)}
 li a{display:block;margin:0 -.75rem;padding:.75rem;color:inherit;text-decoration:none;border-radius:.5rem}li a:hover{background:var(--well)}
 li b{display:block;font-weight:600;overflow-wrap:anywhere}li span{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}*{transition:none!important}}
@@ -89,23 +80,30 @@ export const languageOf = req => (/^de\b/i.test(req.headers['accept-language'] ?
 /** Pages without a decision: approved, refused, none, gone, failed. */
 export function messagePage(lang, message) {
   const known = message === 'approved' || message === 'refused';
-  return document(lang, known ? message : 'idle', known ? message : 'idle', TEXTS[lang][message], TEXTS[lang][`${message}Hint`]);
+  return document(lang, known ? message : 'idle', known ? message : 'idle', TEXTS[lang][message], TEXTS[lang][`${message}Hint`] ?? '');
 }
+
+const question = (t, { name, what: [kind], reads }) => `${escape(name)}: ${t.ask[reads ? 'read' : kind]}?`;
 
 export function listPage(lang, waiting) {
   const t = TEXTS[lang];
   if (!waiting.length) return messagePage(lang, 'none');
-  const items = waiting.map(([id, r]) => `<li><a href="/${id}"><b>${escape(r.name)}</b><span>${t.asks} ${t[r.what[0]]}</span></a>`);
-  return document(lang, 'idle', 'idle', t.waiting, '', `<ul>${items.join('')}</ul>`);
+  const items = waiting.map(([id, r]) => `<li><a href="/${id}"><b>${question(t, r)}</b><span>${escape(r.reason)}</span></a>`);
+  return document(lang, 'idle', 'idle', t.waiting, '', `<ul class="links">${items.join('')}</ul>`);
 }
 
-export function requestPage(lang, { name, what: [kind, detail], reads, reason }) {
+/** The list names everything that the first button allows, and shows the page or command the agent asked for. */
+export function requestPage(lang, request) {
   const t = TEXTS[lang];
+  const { what: [kind, detail], reads, reason } = request;
+  const exact = `<pre tabindex="0">${escape(detail)}</pre>`;
+  const access = reads
+    ? [t.page + (kind === 'page' ? exact : ''), t.data + (kind === 'read' ? exact : ''), t.logs]
+    : [t[kind][0] + (kind === 'delete' ? '' : exact), t[kind][1]];
   const icon = reads ? 'read' : kind === 'delete' ? 'delete' : 'write';
-  return document(lang, reads ? 'look' : 'change', icon, `${t.asks} ${t[kind]}`, t.note[kind], `
-<dl><dt>${t.app}<dd class="app">${escape(name)}${t.detail[kind] ? `<dt>${t.detail[kind]}<dd><pre tabindex="0">${escape(detail)}</pre>` : ''}
-<dt>${t.reason}<dd>${escape(reason)}</dl>
-<form method="post">${reads ? `<button class="main" name="decision" value="window">${t.hour}</button><small>${t.hourHint}</small>` : ''}
-<button${reads ? '' : ' class="main"'} name="decision" value="once">${t[`${kind}_once`] ?? t.once}</button>
+  return document(lang, reads ? 'look' : 'change', icon, question(t, request), '', `
+<dl><dt>${t.reason}<dd>${escape(reason)}<dt>${t.access}<dd><ul><li>${access.join('<li>')}</ul></dl>
+<form method="post">${reads ? `<button class="main" name="decision" value="window">${t.hour}</button>
+<button name="decision" value="once">${t.once[kind]}</button>` : `<button class="main" name="decision" value="once">${t.allow}</button>`}
 <button name="decision" value="deny">${t.deny}</button></form>`);
 }

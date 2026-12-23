@@ -31,7 +31,7 @@ Pages, logs and the database of an online app can contain personal data. So `fet
 do nothing at first and print a link instead.
 
 1. Before asking, try without live data: deploy output, `status`, and running the app locally with made-up data.
-2. Give a reason the user understands, in their language: what you want to look at and why. Ask for as little as possible,
+2. Give a reason the user understands, in their language: one short sentence on why you need it, at most 200 characters. Ask for as little as possible,
    for example a count or single columns instead of `SELECT *`.
 3. Give the user the link and end your turn. They open it in their own browser, never in a browser you control. Never open
    the link yourself.

@@ -263,6 +263,7 @@ class AppsTest(unittest.TestCase):
         status, body = self.visit("approve", links["sql"], Accept_Language="de-DE")
         self.assertIn("SELECT 1", body)
         self.assertIn("1 Stunde", body)
+        self.assertIn("&#60;b&#62;this", body)  # the reason
         self.assertNotIn("<b>this", body)
         self.assertNotIn("window", self.visit("approve", links["delete"])[1])
         self.assertIn(links["logs"], self.visit("approve", "/")[1])

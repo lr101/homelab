@@ -677,7 +677,7 @@ function checkApproval(name, action, body) {
   if (known?.[1].status === 'refused') throw new UserError('The user refused this. Do not ask again or look for another way.');
   if (!known) {
     const { reason } = body;
-    need(typeof reason === 'string' && reason.trim().length > 4 && reason.length <= 500, 'Say in one sentence why you need this (reason).');
+    need(typeof reason === 'string' && reason.trim().length > 4 && reason.trim().length <= 200, 'Say in one short sentence, at most 200 characters, why you need this (reason).');
     need([...requests.values()].filter(r => r.status === 'pending').length < 20, 'Too many open requests. Wait for the user.');
     id = crypto.randomBytes(12).toString('hex');
     requests.set(id, { name, action, what, reads, reason: reason.trim(), status: 'pending', until: now + 60 * MINUTE });

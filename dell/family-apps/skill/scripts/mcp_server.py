@@ -38,7 +38,7 @@ def flag(description):
     return {**FLAG, "description": description}
 
 
-REASON = {"type": "string", "description": "One sentence for the user: why you need this"}
+REASON = {"type": "string", "description": "One short sentence (max. 200 characters) for the user: why you need this"}
 ASK = " Needs the user's approval: returns a link for them first."
 
 

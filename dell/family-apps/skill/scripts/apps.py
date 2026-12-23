@@ -179,7 +179,7 @@ def main():
         text += " [needs the user's approval]" if approval else ""
         sub = commands.add_parser(name, help=text, description=text)
         if approval:
-            sub.add_argument("--reason", required=True, help="one sentence for the user: why you need this")
+            sub.add_argument("--reason", required=True, help="one short sentence for the user (max. 200 characters): why you need this")
         if app:
             sub.add_argument("name")
         sub.set_defaults(action=action)
