@@ -26,11 +26,8 @@ services:
     deploy:
       resources:
         reservations:
-          devices:
-          - driver: nvidia
-            count: all
-            capabilities:
-            - gpu
+          # NVIDIA reservation removed for now: driver not built on this kernel.
+          # Re-add (driver: nvidia, count: all, capabilities: [gpu]) once it works.
           cpus: '1'
           memory: 1.5G
         limits:
