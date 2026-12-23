@@ -387,6 +387,36 @@ class AppsTest(unittest.TestCase):
             self.assertIn("https://relayed.", result.stdout, result.stderr)
         self.assertEqual(self.page("relayed"), "hello")
 
+    def test_deleted_app_leftovers_are_purged_after_a_week(self):
+        self.apps("deploy", self.node_app("gone", "v1"), "--name", "gone", "--postgres")
+        self.page("gone", "/visit")
+        self.apps("delete", "gone", "--confirm", "gone", "--reason", "test the cleanup of deleted apps")
+        backups = self.dir / "srv/backups/gone"
+        log = self.dir / "srv/logs/gone.log"
+        self.assertTrue(list(backups.glob("*_deleted/db.dump")))  # a last backup, with the database dump
+        self.assertTrue(log.exists())
+        self.assertIn("gone", json.loads((self.dir / "srv/state.json").read_text())["deleted"])
+
+        self.stop_server(); self.start_server()  # not a week old yet: still kept
+        self.assertTrue(backups.exists())
+
+        state = json.loads((self.dir / "srv/state.json").read_text())
+        state["deleted"]["gone"] -= 8 * 24 * 3600 * 1000  # pretend it was deleted eight days ago
+        (self.dir / "srv/state.json").write_text(json.dumps(state))
+        self.stop_server(); self.start_server()  # purged at startup
+        self.assertFalse(backups.exists())
+        self.assertFalse(log.exists())
+        self.assertNotIn("gone", json.loads((self.dir / "srv/state.json").read_text()).get("deleted", {}))
+
+        # A new app reusing a deleted app's name does not inherit its old backups.
+        self.apps("deploy", self.node_app("reuse", "v1"), "--name", "reuse", "--postgres")
+        self.page("reuse", "/visit")
+        self.apps("delete", "reuse", "--confirm", "reuse", "--reason", "test name reuse")
+        self.apps("deploy", self.node_app("reuse", "v2"), "--name", "reuse", "--postgres")
+        self.assertIn("db=0", self.page("reuse"))  # a fresh database, not the old data
+        self.assertFalse(list((self.dir / "srv/backups/reuse").glob("*_deleted")))
+        self.assertNotIn("reuse", json.loads((self.dir / "srv/state.json").read_text()).get("deleted", {}))
+
     def test_names_do_not_collide(self):
         self.apps("deploy", self.folder("a", index__html="a"), "--name", "same")
         other = self.folder("b", index__html="b")
