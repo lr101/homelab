@@ -89,7 +89,7 @@ TOOLS = {
     "app_logs": ("What the app printed."
                  + ASK, {"name": NAME, "reason": REASON, "lines": {"type": "integer"}}, ["name", "reason"], READ,
                  lambda a: ["logs", reason(a), f"--lines={int(a.get('lines', 100))}", "--", a["name"]]),
-    "open_page": ("Load a page of the app without the sign-in, to check that it works."
+    "open_page": ("Load a page of the online app, to check that it works."
                  + ASK,
                   {"name": NAME, "reason": REASON, "path": text("Default /"),
                    "all": flag("Ask to read all pages, the database and the logs. Without it, only this page is approved")},
