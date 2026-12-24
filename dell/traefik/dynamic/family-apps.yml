@@ -1,11 +1,23 @@
-# Addresses of the apps that agents put online (see dell/family-apps/README.md). Pocket ID groups are checked here,
-# outside the containers the agents control.
+# Addresses of the apps that agents put online (see dell/family-apps/README.md). The apps have no sign-in: everyone on the
+# VPN can open them, and allow-vpn-ips is their only protection. The approval pages (approve.*) keep the Pocket ID sign-in,
+# checked here, outside the containers the agents control. Otherwise an agent could approve its own requests.
+# The apps routers exclude approve.*, so that it is unreachable, not open, if the sign-in middleware fails to load.
 http:
   routers:
     apps-own:
-      rule: "HostRegexp(`^[a-z0-9-]+\\.apps\\.dell\\.lr-projects\\.de$`)"
+      rule: "HostRegexp(`^[a-z0-9-]+\\.apps\\.dell\\.lr-projects\\.de$`) && !Host(`approve.apps.dell.lr-projects.de`)"
       entryPoints: [websecure]
-      middlewares: [oidc-auth-apps-own]
+      middlewares: [allow-vpn-ips]
+      service: apps-own
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.apps.dell.lr-projects.de"
+
+    approve-own:
+      rule: "Host(`approve.apps.dell.lr-projects.de`)"
+      entryPoints: [websecure]
+      middlewares: [allow-vpn-ips, oidc-auth-apps-own]
       service: apps-own
       tls:
         certResolver: cloudflare
@@ -13,9 +25,19 @@ http:
           - main: "*.apps.dell.lr-projects.de"
 
     apps-papa:
-      rule: "HostRegexp(`^[a-z0-9-]+\\.papa\\.dell\\.lr-projects\\.de$`)"
+      rule: "HostRegexp(`^[a-z0-9-]+\\.papa\\.dell\\.lr-projects\\.de$`) && !Host(`approve.papa.dell.lr-projects.de`)"
       entryPoints: [websecure]
-      middlewares: [oidc-auth-apps-papa]
+      middlewares: [allow-vpn-ips]
+      service: apps-papa
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.papa.dell.lr-projects.de"
+
+    approve-papa:
+      rule: "Host(`approve.papa.dell.lr-projects.de`)"
+      entryPoints: [websecure]
+      middlewares: [allow-vpn-ips, oidc-auth-apps-papa]
       service: apps-papa
       tls:
         certResolver: cloudflare
@@ -23,9 +45,19 @@ http:
           - main: "*.papa.dell.lr-projects.de"
 
     apps-maxim:
-      rule: "HostRegexp(`^[a-z0-9-]+\\.maxim\\.dell\\.lr-projects\\.de$`)"
+      rule: "HostRegexp(`^[a-z0-9-]+\\.maxim\\.dell\\.lr-projects\\.de$`) && !Host(`approve.maxim.dell.lr-projects.de`)"
       entryPoints: [websecure]
-      middlewares: [oidc-auth-apps-maxim]
+      middlewares: [allow-vpn-ips]
+      service: apps-maxim
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: "*.maxim.dell.lr-projects.de"
+
+    approve-maxim:
+      rule: "Host(`approve.maxim.dell.lr-projects.de`)"
+      entryPoints: [websecure]
+      middlewares: [allow-vpn-ips, oidc-auth-apps-maxim]
       service: apps-maxim
       tls:
         certResolver: cloudflare

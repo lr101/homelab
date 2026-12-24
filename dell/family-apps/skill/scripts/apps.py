@@ -152,7 +152,7 @@ def deploy(args):
 
 
 def fetch(args):
-    """The page as the app sends it, without the sign-in."""
+    """The page as the app sends it."""
     change(f"/apps/{args.name}/fetch", {"path": args.path, "bytes": args.bytes, "all": args.all, "reason": args.reason})
 
 
@@ -218,7 +218,7 @@ def main():
     command("capabilities", lambda _: print(CAPABILITIES.read_text()), "what can run and how it connects", app=False)
     sub = command("logs", lambda a: change(f"/apps/{a.name}/logs", {"lines": a.lines, "reason": a.reason}), "output of the app", approval=True)
     sub.add_argument("--lines", type=int, default=100)
-    sub = command("fetch", fetch, "load a page of the app without the sign-in", approval=True)
+    sub = command("fetch", fetch, "load a page of the online app", approval=True)
     sub.add_argument("path", nargs="?", default="/")
     sub.add_argument("--bytes", type=int, default=3000)
     sub.add_argument("--all", action="store_true", help="ask to read everything: all pages, the database and the logs")

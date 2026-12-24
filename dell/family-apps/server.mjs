@@ -1,5 +1,6 @@
 // Runs one person's apps: builds uploads, starts them, checks them, and points Caddy at them.
-// Port 8080 serves the apps and the approval page, only to Traefik (which checks Pocket ID first). Port 9000 takes commands,
+// Port 8080 serves the apps and the approval page, only to Traefik (which admits only the VPN, and asks for
+// a Pocket ID sign-in on the approval page). Port 9000 takes commands,
 // only from the owner's T3 container. Commands that show or change live data wait until someone approves them on that page.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';

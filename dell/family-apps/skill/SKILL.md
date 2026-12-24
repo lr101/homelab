@@ -18,7 +18,7 @@ $A restart NAME
 
 # These need the user's approval, see below
 $A logs NAME --reason "..."
-$A fetch NAME /path --reason "..."     # load a page without the sign-in
+$A fetch NAME /path --reason "..."     # load a page of the online app
 $A sql NAME "SELECT ..." --reason "..."
 ```
 
@@ -68,7 +68,10 @@ do nothing at first and print a link instead.
 
 Read [capabilities.md](capabilities.md) (also: the MCP tool `capabilities`, or `$A capabilities`) before you choose a
 language or plan an app that may go online. It says what can run, how an app connects to its data, and what is not
-possible, such as scheduled jobs or knowing who is signed in.
+possible, such as scheduled jobs or knowing who the visitor is.
+
+Everyone on the VPN can open every app, without a sign-in. Tell the user this before you put something online that holds
+personal data, and offer to build a login into the app.
 
 ## Offer it
 

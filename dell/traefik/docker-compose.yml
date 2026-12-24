@@ -45,7 +45,7 @@ services:
 networks:
   frontend:
     external: true
-  # The ways to the apps containers (../family-apps). Keep other containers out: they would skip the Pocket ID check.
+  # The ways to the apps containers (../family-apps). Keep other containers out: they would skip the VPN and Pocket ID checks.
   apps-own:
     name: apps-own
   apps-papa:

@@ -44,10 +44,10 @@ come from `deploy --env-file` or `env`. `.env` files and keys are never uploaded
 ## Network
 
 - The app can call the internet and the home network. WebSockets work.
-- Visitors come in over HTTPS at `https://NAME.<domain>` only. No other ports, and no public access: people must be at home
-  or on the VPN, sign in, and be allowed by the server's owner. So webhooks from outside services cannot reach an app.
-- The app does not learn who is signed in. Everyone allowed sees the same app. If people need to be told apart, build that
-  into the app.
+- Visitors come in over HTTPS at `https://NAME.<domain>` only. No other ports, and no public access: people must be on the
+  VPN, also at home. So webhooks from outside services cannot reach an app.
+- There is no sign-in: everyone on the VPN can open every app, and the app does not learn who they are. If an app holds
+  personal data or people need to be told apart, build a login into the app.
 
 ## Limits
 

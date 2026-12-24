@@ -1,5 +1,12 @@
 http:
   middlewares:
+    # WireGuard clients only. The only protection of the family apps (family-apps.yml).
+    allow-vpn-ips:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
+          - "10.217.236.0/24"
+
     # Any signed-in Pocket ID user.
     oidc-auth:
       plugin:
@@ -81,13 +88,12 @@ http:
               - Name: groups
                 AnyOf: ["t3-code-maxim"]
 
-    # Apps under *.apps.dell: only members of the Pocket ID group `homelab-admin`.
+    # Approval page approve.apps.dell: only members of the Pocket ID group `homelab-admin`.
     oidc-auth-apps-own:
       plugin:
         traefik-oidc-auth:
           Secret: ${SECRET_SALT}
           CookieNamePrefix: TraefikOidcAuthAppsOwn
-          # The default /logout would shadow that path in every app.
           LogoutUri: /oidc/logout
           Provider:
             Url: "https://sso.lr-projects.de"
@@ -109,13 +115,12 @@ http:
               - Name: groups
                 AnyOf: ["homelab-admin"]
 
-    # Apps under *.papa.dell: only members of the Pocket ID group `apps-papa`.
+    # Approval page approve.papa.dell: only members of the Pocket ID group `apps-papa`.
     oidc-auth-apps-papa:
       plugin:
         traefik-oidc-auth:
           Secret: ${SECRET_SALT}
           CookieNamePrefix: TraefikOidcAuthAppsPapa
-          # The default /logout would shadow that path in every app.
           LogoutUri: /oidc/logout
           Provider:
             Url: "https://sso.lr-projects.de"
@@ -137,13 +142,12 @@ http:
               - Name: groups
                 AnyOf: ["apps-papa"]
 
-    # Apps under *.maxim.dell: only members of the Pocket ID group `apps-maxim`.
+    # Approval page approve.maxim.dell: only members of the Pocket ID group `apps-maxim`.
     oidc-auth-apps-maxim:
       plugin:
         traefik-oidc-auth:
           Secret: ${SECRET_SALT}
           CookieNamePrefix: TraefikOidcAuthAppsMaxim
-          # The default /logout would shadow that path in every app.
           LogoutUri: /oidc/logout
           Provider:
             Url: "https://sso.lr-projects.de"
