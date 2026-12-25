@@ -70,7 +70,7 @@ Read [capabilities.md](capabilities.md) (also: the MCP tool `capabilities`, or `
 language or plan an app that may go online. It says what can run, how an app connects to its data, and what is not
 possible, such as scheduled jobs or knowing who the visitor is.
 
-Everyone on the VPN can open every app, without a sign-in. Tell the user this before you put something online that holds
+Everyone with an account on this server (Pocket ID) can open every app. Tell the user this before you put something online that holds
 personal data, and offer to build a login into the app.
 
 ## Offer it

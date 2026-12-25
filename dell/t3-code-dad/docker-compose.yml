@@ -91,6 +91,7 @@ services:
         condition: service_healthy
     annotations:
       - de.lr-projects.description=Apps by Dad
+      - de.lr-projects.sso=true
     deploy:
       resources:
         limits:

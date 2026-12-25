@@ -1,12 +1,5 @@
 http:
   middlewares:
-    # WireGuard clients only. The only protection of the family apps (family-apps.yml).
-    allow-vpn-ips:
-      ipAllowList:
-        sourceRange:
-          - "127.0.0.1/32"
-          - "10.217.236.0/24"
-
     # Any signed-in Pocket ID user.
     oidc-auth:
       plugin:
@@ -88,6 +81,26 @@ http:
               - Name: groups
                 AnyOf: ["t3-code-maxim"]
 
+    # Family apps (family-apps.yml): any signed-in Pocket ID user, no group check.
+    oidc-auth-apps:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthApps
+          # The default /logout would shadow that path in every app.
+          LogoutUri: /oidc/logout
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+          Scopes: ["openid", "profile", "email"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 2592000  # 30 days
+
     # Approval page approve.apps.dell: only members of the Pocket ID group `homelab-admin`.
     oidc-auth-apps-own:
       plugin:
@@ -115,7 +128,7 @@ http:
               - Name: groups
                 AnyOf: ["homelab-admin"]
 
-    # Approval page approve.papa.dell: only members of the Pocket ID group `apps-papa`.
+    # Approval page approve.papa.dell: only members of the Pocket ID group `t3-code-papa`.
     oidc-auth-apps-papa:
       plugin:
         traefik-oidc-auth:
@@ -140,9 +153,9 @@ http:
             CheckOnEveryRequest: true
             AssertClaims:
               - Name: groups
-                AnyOf: ["apps-papa"]
+                AnyOf: ["t3-code-papa"]
 
-    # Approval page approve.maxim.dell: only members of the Pocket ID group `apps-maxim`.
+    # Approval page approve.maxim.dell: only members of the Pocket ID group `t3-code-maxim`.
     oidc-auth-apps-maxim:
       plugin:
         traefik-oidc-auth:
@@ -167,4 +180,4 @@ http:
             CheckOnEveryRequest: true
             AssertClaims:
               - Name: groups
-                AnyOf: ["apps-maxim"]
+                AnyOf: ["t3-code-maxim"]

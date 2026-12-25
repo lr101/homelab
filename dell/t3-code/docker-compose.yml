@@ -97,6 +97,7 @@ services:
         condition: service_healthy
     annotations:
       - de.lr-projects.description=Own small apps
+      - de.lr-projects.sso=true
     deploy:
       resources:
         limits:
