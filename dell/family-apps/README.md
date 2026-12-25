@@ -5,22 +5,22 @@ Ask the agent in T3 Code to put an app online, and it appears at a permanent add
 | Address | Who can approve access to live data (Pocket ID group) | Stack |
 | :--- | :--- | :--- |
 | `https://<app>.apps.dell.lr-projects.de` | `homelab-admin` | [`../t3-code`](../t3-code/) |
-| `https://<app>.papa.dell.lr-projects.de` | `apps-papa` | [`../t3-code-dad`](../t3-code-dad/) |
-| `https://<app>.maxim.dell.lr-projects.de` | `apps-maxim` | [`../t3-code-maxim`](../t3-code-maxim/) |
+| `https://<app>.papa.dell.lr-projects.de` | `t3-code-papa` | [`../t3-code-dad`](../t3-code-dad/) |
+| `https://<app>.maxim.dell.lr-projects.de` | `t3-code-maxim` | [`../t3-code-maxim`](../t3-code-maxim/) |
 
-**The apps have no sign-in: everyone on the VPN can open every app** and see or change what it offers. The `allow-vpn-ips`
-middleware in [`../traefik/dynamic/oidc-middleware.yml`](../traefik/dynamic/oidc-middleware.yml) is what protects them, so
-never remove it or route these addresses through Ionos. Turn on WireGuard to open them, also at home: LAN addresses get a
-`403`. Only the approval page `approve.…` (see below) asks for a Pocket ID sign-in.
+**Everyone with a Pocket ID account can open every app** after signing in, and see or change what it offers. There is no
+group check. Only the approval page `approve.…` (see below) checks the group.
+
+Like everything on `*.dell`, these addresses work only at home or over the VPN.
 
 ## How it fits together
 
 Each person's stack has its own T3, apps and PostgreSQL containers. Their apps and data are never shared.
 
 ```text
-browser ─▶ Traefik (VPN only) ─▶ apps container ─▶ PostgreSQL
-                                      ▲
-       T3 Code (agent) ─▶ relay ──────┘ commands only
+browser ─▶ Traefik (Pocket ID) ─▶ apps container ─▶ PostgreSQL
+                                       ▲
+        T3 Code (agent) ─▶ relay ──────┘ commands only
 ```
 
 - **No access to the server:** the apps containers cannot control Docker. An agent can only send the commands in
@@ -53,13 +53,14 @@ browser ─▶ Traefik (VPN only) ─▶ apps container ─▶ PostgreSQL
 
 ## Setup
 
-1. **Pocket ID** (<https://sso.lr-projects.de>): create the groups `apps-papa` and `apps-maxim` and add the right person
-   to each. They decide who can approve requests, not who can open the apps. Then add these callback URLs to the client
-   of the Dell's Traefik (the one behind `admin.dell`), and allow the groups there if the client is limited to certain groups:
+1. **Pocket ID** (<https://sso.lr-projects.de>): the groups in the table above must exist, with the right person in each.
+   `t3-code-papa` and `t3-code-maxim` also give access to that person's T3 Code. Then add these callback URLs to the
+   client of the Dell's Traefik (the one behind `admin.dell`), and do not limit that client to certain groups, or others
+   cannot open the apps:
    ```text
-   https://approve.apps.dell.lr-projects.de/oidc/callback
-   https://approve.papa.dell.lr-projects.de/oidc/callback
-   https://approve.maxim.dell.lr-projects.de/oidc/callback
+   https://*.apps.dell.lr-projects.de/oidc/callback
+   https://*.papa.dell.lr-projects.de/oidc/callback
+   https://*.maxim.dell.lr-projects.de/oidc/callback
    ```
 2. **Traefik**, which creates the networks. It restarts briefly:
    ```sh
@@ -75,9 +76,8 @@ browser ─▶ Traefik (VPN only) ─▶ apps container ─▶ PostgreSQL
    docker compose up -d --build
    ```
    In `../t3-code`, also run `sudo install -d -o 1000 -g 1000 skills/deploy-app` before the last line.
-4. **Try it:** tell the agent in that T3 "Make a small page that says hello and put it online". Open the link with
-   WireGuard on: the page appears without a sign-in. With WireGuard off, it must not open. `https://approve.<…>` must ask
-   for a sign-in and refuse an account outside the group.
+4. **Try it:** tell the agent in that T3 "Make a small page that says hello and put it online". Open the link in a private
+   window: any Pocket ID account can sign in and see it. `https://approve.<…>` must refuse an account outside the group.
 
 ## MCP server
 
@@ -91,9 +91,8 @@ It runs in the T3 container because it reads the app's folder there.
   that sends data somewhere.
 - **Do not sign in to Pocket ID in T3's built-in browser.** Agents can use that browser and approve their own requests.
 - Opening a page can also trigger something in some apps, so the hour for reading is not strictly read-only for pages.
-- Everyone in the group of an app address can approve requests for those apps.
-- **Any device on the VPN can open the apps**, so an agent that controls a browser on one can see their pages without
-  approval. T3's own containers are not VPN clients and get a `403`.
+- Everyone in the group of an app address (see the table above) can approve requests for those apps.
+- An agent that controls a browser signed in to Pocket ID can see the pages of apps without approval.
 
 ## Good to know
 
