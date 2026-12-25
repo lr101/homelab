@@ -125,7 +125,7 @@ services:
           memory: 128M
 
   t3-code-dad-postgres:
-    image: postgres:17
+    image: postgres:19
     container_name: t3-code-dad-postgres
     restart: unless-stopped
     env_file: apps.env

@@ -125,7 +125,7 @@ services:
           memory: 128M
 
   t3-code-maxim-postgres:
-    image: postgres:17
+    image: postgres:19
     container_name: t3-code-maxim-postgres
     restart: unless-stopped
     env_file: apps.env
