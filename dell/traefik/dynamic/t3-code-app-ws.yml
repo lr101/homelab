@@ -1,4 +1,4 @@
-# T3 Code mobile app WebSockets on code.dell.
+# Requests of the T3 Code app: WebSockets on code.dell, and everything the app needs on maxim-ai.dell (last router).
 #
 # For WebSocket upgrades Traefik sends `X-Forwarded-Proto: wss`, but T3 only
 # treats the request as HTTPS when the header is exactly `https`
@@ -7,7 +7,7 @@
 # the upgrade with 401 `request_mismatch`. Browsers use a cookie, not DPoP,
 # and are unaffected.
 #
-# This router catches only WebSocket upgrades and forwards them with the header
+# The t3code-ws router catches only WebSocket upgrades and forwards them with the header
 # set to `https`, to the service the t3-code container defines by label.
 http:
   middlewares:
@@ -27,3 +27,27 @@ http:
       middlewares:
         - t3-forwarded-proto-https
       service: t3code-svc@docker
+
+    # T3 Code app on maxim-ai.dell. The app cannot sign in to Pocket ID, so its requests go straight to T3, which checks
+    # them itself (see dell/t3-code-maxim/README.md). Never add t3-token-maxim here: it would sign everyone in.
+    # - without a credential: the server's description, exchanging a pairing code or token, and CORS checks
+    # - signed links: files and uploads
+    # - everything else only with the app's own token or WebSocket ticket. T3 rejects invalid ones.
+    # Browsers send none of these, so they keep using Pocket ID.
+    t3code-maxim-app:
+      rule: >-
+        Host(`maxim-ai.dell.lr-projects.de`) && (
+        Path(`/.well-known/t3/environment`) ||
+        Path(`/oauth/token`) ||
+        PathPrefix(`/api/assets/`) ||
+        PathPrefix(`/api/attachments/upload/`) ||
+        (PathPrefix(`/api/`) && Method(`OPTIONS`)) ||
+        ((PathPrefix(`/api/`) || Path(`/ws`)) && (HeaderRegexp(`Authorization`, `(?i)^(DPoP|Bearer) .+`) || QueryRegexp(`wsTicket`, `.+`))))
+      priority: 1000
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      middlewares:
+        - t3-forwarded-proto-https
+      service: t3code-maxim-svc@docker

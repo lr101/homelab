@@ -44,6 +44,7 @@ services:
       - traefik.http.routers.t3code-maxim.tls.certresolver=cloudflare
       - traefik.http.routers.t3code-maxim.service=t3code-maxim-svc
       # Pocket ID (group t3-code-maxim) admits the browser; Traefik then signs it in to T3.
+      # The T3 Code app skips both, see t3code-maxim-app in ../traefik/dynamic/t3-code-app-ws.yml.
       - traefik.http.routers.t3code-maxim.middlewares=oidc-auth-t3-maxim@file,t3-token-maxim@file
       - traefik.http.services.t3code-maxim-svc.loadbalancer.server.port=8080
     annotations:

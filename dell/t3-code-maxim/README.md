@@ -7,6 +7,27 @@ Access: Pocket ID admits only members of the group `t3-code-maxim` (`oidc-auth-t
 Traefik then signs the browser in to T3 with the token in `T3_TOKEN_MAXIM` (`t3-token-maxim`). Like
 Dad's instance, it uses the Dell Traefik's shared Pocket ID client.
 
+## T3 Code app
+
+The app cannot sign in to Pocket ID. So the router `t3code-maxim-app` in
+[`../traefik/dynamic/t3-code-app-ws.yml`](../traefik/dynamic/t3-code-app-ws.yml) sends its requests straight to T3, without
+Pocket ID and without `T3_TOKEN_MAXIM`. T3 itself then accepts only paired devices. Browsers still need Pocket ID.
+
+To connect a phone, which must be at home or on the VPN:
+
+1. Open <https://maxim-ai.dell.lr-projects.de> in a browser and create a pairing link in **Settings → Sharing & access**.
+   Or run this on the Dell, from this directory:
+   ```sh
+   docker compose exec --user node t3-code-maxim t3 auth pairing create \
+     --base-url https://maxim-ai.dell.lr-projects.de --ttl 15m
+   ```
+2. In the app, add an environment and scan the QR code or paste the link. It works once and expires soon.
+
+Removing Maxim from the Pocket ID group does not disconnect paired devices. Revoke them in **Settings → Sharing & access**.
+If a T3 update breaks the app, check whether it uses new paths that the router does not cover.
+
+## Security
+
 The container is not a security boundary between family members: it shares the `frontend` network with the other T3
 servers and can reach the home network and VPN. Only the logins of those services protect them.
 
