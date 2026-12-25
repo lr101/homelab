@@ -1,6 +1,6 @@
 services:
   wg-portal:
-    image: wgportal/wg-portal:v2.3.1
+    image: wgportal/wg-portal:v2.4.0
     container_name: wg-portal
     restart: unless-stopped
     network_mode: host
