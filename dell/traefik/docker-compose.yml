@@ -9,7 +9,7 @@ services:
     labels:
     - traefik.enable=true
     - traefik.docker.network=frontend
-    # The dashboard API exposes Dad's and Maxim's T3 tokens. Keep every path admin-only.
+    # The dashboard API exposes the T3 tokens. Keep every path admin-only.
     - traefik.http.routers.traefik-dash.rule=Host(`traefik.dell.lr-projects.de`)
     - traefik.http.routers.traefik-dash.entrypoints=websecure
     - traefik.http.routers.traefik-dash.tls=true

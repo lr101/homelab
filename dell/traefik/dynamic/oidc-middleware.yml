@@ -29,6 +29,32 @@ http:
               - Name: groups
                 AnyOf: ["homelab-admin"]
 
+    # Only members of the Pocket ID group `homelab-admin` (own T3 Code, code.dell).
+    oidc-auth-t3-own:
+      plugin:
+        traefik-oidc-auth:
+          Secret: ${SECRET_SALT}
+          CookieNamePrefix: TraefikOidcAuthT3Own
+          Provider:
+            Url: "https://sso.lr-projects.de"
+            ClientId: ${CLIENT_ID}
+            ClientSecret: ${CLIENT_SECRET}
+            UseClaimsFromUserInfo: "true"
+          Scopes: ["openid", "profile", "email", "groups"]
+          SessionCookie:
+            Path: /
+            Secure: true
+            HttpOnly: true
+            SameSite: lax
+            MaxAge: 15552000  # 180 days
+          Authorization:
+            # Client and secret are shared with oidc-auth, so a renamed session cookie from another app would
+            # pass if the group were only checked at sign-in.
+            CheckOnEveryRequest: true
+            AssertClaims:
+              - Name: groups
+                AnyOf: ["homelab-admin"]
+
     # Only members of the Pocket ID group `t3-code-papa` (Dad's T3 Code).
     oidc-auth-t3-dad:
       plugin:
