@@ -18,6 +18,8 @@ services:
       - CLAUDE_CONFIG_DIR=/home/node/.claude
       # Used by the deploy-app skill to put apps online.
       - APPS_URL=http://t3-code-apps:9000
+      # Used by the komodo-ops skill to operate Medion/ThinkPad stacks as ai-operator.
+      - KOMODO_ADDRESS=${KOMODO_ADDRESS:-https://komodo.medion.lr-projects.de}
     volumes:
       - ./workspace:/workspace
       - ./t3-data:/home/node/.t3
@@ -27,6 +29,7 @@ services:
       - ./mise-data:/opt/mise
       - ./skills:/home/node/.agents/skills
       - ../family-apps/skill:/home/node/.agents/skills/deploy-app:ro
+      - ../../komodo/skill:/home/node/.agents/skills/komodo-ops:ro
     networks:
       - frontend
       - default

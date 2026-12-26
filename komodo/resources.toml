@@ -1,0 +1,520 @@
+# Komodo Resource Sync — Homelab Stacks, Curated Procedures, and AI RBAC Tiers
+#
+# How to use:
+#   In Komodo UI -> Resource Syncs -> New Sync -> point at this Git repo (`main`),
+#   file path `komodo/resources.toml`, with `include_resources = true` and
+#   `include_user_groups = true` (keep `include_variables = false` so secrets
+#   stay exclusively in Komodo's DB and are NEVER committed to Git).
+#
+# Prerequisite on every managed host (Medion, ThinkPad):
+#   sudo ln -sfn /home/<user>/homelab_templates /srv/homelab
+#
+# Permission tiers for the AI service user (`ai-operator` group):
+#   - locked  (not listed): traefik, pocket-id, komodo, wg-portal, backup, t3-code* -> None
+#   - prod    : Stack = Read (no Logs, no Execute) + Execute on `deploy-*` Procedures only
+#   - guarded : Stack = Read + Logs + Execute on `deploy-*` and `restart-*` Procedures
+#   - dev     : Stack = Write + Logs + Inspect + Terminal directly
+#
+# Secret migration note:
+#   While migrating, `environment` is left unset (commented out) so Komodo does NOT
+#   overwrite existing host `.env` files. After pushing a stack's secrets into Komodo
+#   Variables (is_secret = true), uncomment that stack's `env_file_path` + `environment`
+#   block below and run Resource Sync.
+
+# ==============================================================================
+# MEDION — DEV TIER
+# ==============================================================================
+
+[[stack]]
+name = "medion-hiring-scraper"
+tags = ["medion", "dev"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/hiring_scraper"
+file_paths = ["docker-compose.yml"]
+# Uncomment after migrating medion/hiring_scraper/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# POSTGRES_PASSWORD=[[MEDION_HIRING_SCRAPER_POSTGRES_PASSWORD]]
+# HIRING_DB_PASSWORD=[[MEDION_HIRING_SCRAPER_HIRING_DB_PASSWORD]]
+# HIRING_APP_IMAGE=[[MEDION_HIRING_SCRAPER_HIRING_APP_IMAGE]]
+# HIRING_DB_IMAGE=[[MEDION_HIRING_SCRAPER_HIRING_DB_IMAGE]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+# ==============================================================================
+# MEDION — GUARDED TIER
+# ==============================================================================
+
+[[stack]]
+name = "medion-stick-it-homepage"
+tags = ["medion", "guarded"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/stick-it-homepage"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+# ==============================================================================
+# MEDION — PROD TIER
+# ==============================================================================
+
+[[stack]]
+name = "medion-actual-budget"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/actual-budget"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "medion-adguard"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/adguard"
+file_paths = ["docker-compose.yml"]
+# Uncomment after migrating medion/adguard/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# ...add keys from medion/adguard/.env...
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "medion-immich"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/immich-app"
+file_paths = ["docker-compose.yml"]
+# Note: kiosk.env stays on host (Komodo writes one env_file_path).
+# Uncomment after migrating medion/immich-app/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# UPLOAD_LOCATION=[[MEDION_IMMICH_UPLOAD_LOCATION]]
+# DB_DATA_LOCATION=[[MEDION_IMMICH_DB_DATA_LOCATION]]
+# DB_USERNAME=[[MEDION_IMMICH_DB_USERNAME]]
+# DB_DATABASE_NAME=[[MEDION_IMMICH_DB_DATABASE_NAME]]
+# DB_PASSWORD=[[MEDION_IMMICH_DB_PASSWORD]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "medion-jellyfin"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/jellyfin"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "medion-logging"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/logging"
+file_paths = ["docker-compose.yml"]
+# Uncomment after migrating medion/logging/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# DOCKER_INFLUXDB_INIT_PASSWORD=[[MEDION_LOGGING_DOCKER_INFLUXDB_INIT_PASSWORD]]
+# GF_SECURITY_ADMIN_PASSWORD=[[MEDION_LOGGING_GF_SECURITY_ADMIN_PASSWORD]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "medion-nextcloud"
+tags = ["medion", "prod"]
+[stack.config]
+server = "medion"
+files_on_host = true
+run_directory = "/srv/homelab/medion/nextcloud"
+file_paths = ["docker-compose.yaml"]
+# Uncomment after migrating medion/nextcloud/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# ...add keys from medion/nextcloud/.env...
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+# ==============================================================================
+# THINKPAD — GUARDED TIER
+# ==============================================================================
+
+[[stack]]
+name = "thinkpad-glance"
+tags = ["thinkpad", "guarded"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/glance"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "thinkpad-iwi-bulletinboard"
+tags = ["thinkpad", "guarded"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/iwi_bulletinboard"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "thinkpad-kassensturz"
+tags = ["thinkpad", "guarded"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/kassensturz"
+file_paths = ["docker-compose.yml"]
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "thinkpad-monaserver"
+tags = ["thinkpad", "guarded"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/monaserver"
+file_paths = ["docker-compose.yml"]
+# Note: firebase-token.json remains on ThinkPad host (mounted file, not .env).
+# Uncomment after migrating thinkpad/monaserver/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# WEB_HOST=[[THINKPAD_MONASERVER_WEB_HOST]]
+# DATABASE_URL=[[THINKPAD_MONASERVER_DATABASE_URL]]
+# RUSTFS_ENDPOINT=[[THINKPAD_MONASERVER_RUSTFS_ENDPOINT]]
+# RUSTFS_EXTERNAL_ENDPOINT=[[THINKPAD_MONASERVER_RUSTFS_EXTERNAL_ENDPOINT]]
+# RUSTFS_ACCESS_KEY=[[THINKPAD_MONASERVER_RUSTFS_ACCESS_KEY]]
+# RUSTFS_SECRET_KEY=[[THINKPAD_MONASERVER_RUSTFS_SECRET_KEY]]
+# REPORT_HMAC_KEY=[[THINKPAD_MONASERVER_REPORT_HMAC_KEY]]
+# PUBLIC_EMAIL_LOGIN=[[THINKPAD_MONASERVER_PUBLIC_EMAIL_LOGIN]]
+# EMAIL_LOGIN_CALLBACK_URL=[[THINKPAD_MONASERVER_EMAIL_LOGIN_CALLBACK_URL]]
+# EMAIL_LOGIN_HMAC_KEY=[[THINKPAD_MONASERVER_EMAIL_LOGIN_HMAC_KEY]]
+# EMAIL_LOGIN_HMAC_KEY_ID=[[THINKPAD_MONASERVER_EMAIL_LOGIN_HMAC_KEY_ID]]
+# EMAIL_DELIVERY_KEY=[[THINKPAD_MONASERVER_EMAIL_DELIVERY_KEY]]
+# EMAIL_DELIVERY_KEY_ID=[[THINKPAD_MONASERVER_EMAIL_DELIVERY_KEY_ID]]
+# MAIL_HOST=[[THINKPAD_MONASERVER_MAIL_HOST]]
+# MAIL_PORT=[[THINKPAD_MONASERVER_MAIL_PORT]]
+# MAIL_USERNAME=[[THINKPAD_MONASERVER_MAIL_USERNAME]]
+# MAIL_PASSWORD=[[THINKPAD_MONASERVER_MAIL_PASSWORD]]
+# MAIL_FROM=[[THINKPAD_MONASERVER_MAIL_FROM]]
+# FIREBASE_CONFIG_PATH=[[THINKPAD_MONASERVER_FIREBASE_CONFIG_PATH]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "thinkpad-tempserver"
+tags = ["thinkpad", "guarded"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/tempserver"
+file_paths = ["docker-compose.yml"]
+# Uncomment after migrating thinkpad/tempserver/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# PG_PSW=[[THINKPAD_TEMPSERVER_PG_PSW]]
+# INFLUXDB_TOKEN=[[THINKPAD_TEMPSERVER_INFLUXDB_TOKEN]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+# ==============================================================================
+# THINKPAD — PROD TIER
+# ==============================================================================
+
+[[stack]]
+name = "thinkpad-ha"
+tags = ["thinkpad", "prod"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/ha"
+file_paths = ["docker-compose.yaml"]
+# Note: thinkpad/ha/config/secrets.yaml remains on ThinkPad host.
+# Uncomment after migrating thinkpad/ha/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# ...add keys from thinkpad/ha/.env...
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+[[stack]]
+name = "thinkpad-postgis"
+tags = ["thinkpad", "prod"]
+[stack.config]
+server = "thinkpad"
+files_on_host = true
+run_directory = "/srv/homelab/thinkpad/postgis"
+file_paths = ["docker-compose.yml"]
+# Uncomment after migrating thinkpad/postgis/.env into Komodo Variables:
+# env_file_path = ".env"
+# environment = """
+# PG_USER=[[THINKPAD_POSTGIS_PG_USER]]
+# PG_PASSWORD=[[THINKPAD_POSTGIS_PG_PASSWORD]]
+# """
+[stack.config.pre_deploy]
+path = "/srv/homelab"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+
+# ==============================================================================
+# CURATED PROCEDURES (prevent DestroyStack / StopStack on guarded & prod stacks)
+# ==============================================================================
+
+# --- Guarded: deploy + restart ---
+
+[[procedure]]
+name = "deploy-medion-stick-it-homepage"
+tags = ["medion", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-stick-it-homepage" }]
+
+[[procedure]]
+name = "restart-medion-stick-it-homepage"
+tags = ["medion", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "medion-stick-it-homepage" }]
+
+[[procedure]]
+name = "deploy-thinkpad-glance"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-glance" }]
+
+[[procedure]]
+name = "restart-thinkpad-glance"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-glance" }]
+
+[[procedure]]
+name = "deploy-thinkpad-iwi-bulletinboard"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-iwi-bulletinboard" }]
+
+[[procedure]]
+name = "restart-thinkpad-iwi-bulletinboard"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-iwi-bulletinboard" }]
+
+[[procedure]]
+name = "deploy-thinkpad-kassensturz"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-kassensturz" }]
+
+[[procedure]]
+name = "restart-thinkpad-kassensturz"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-kassensturz" }]
+
+[[procedure]]
+name = "deploy-thinkpad-monaserver"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-monaserver" }]
+
+[[procedure]]
+name = "restart-thinkpad-monaserver"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-monaserver" }]
+
+[[procedure]]
+name = "deploy-thinkpad-tempserver"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-tempserver" }]
+
+[[procedure]]
+name = "restart-thinkpad-tempserver"
+tags = ["thinkpad", "guarded"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-tempserver" }]
+
+# --- Prod: deploy only (after human PR merge to main) ---
+
+[[procedure]]
+name = "deploy-medion-actual-budget"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-actual-budget" }]
+
+[[procedure]]
+name = "deploy-medion-adguard"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-adguard" }]
+
+[[procedure]]
+name = "deploy-medion-immich"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-immich" }]
+
+[[procedure]]
+name = "deploy-medion-jellyfin"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-jellyfin" }]
+
+[[procedure]]
+name = "deploy-medion-logging"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-logging" }]
+
+[[procedure]]
+name = "deploy-medion-nextcloud"
+tags = ["medion", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-nextcloud" }]
+
+[[procedure]]
+name = "deploy-thinkpad-ha"
+tags = ["thinkpad", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-ha" }]
+
+[[procedure]]
+name = "deploy-thinkpad-postgis"
+tags = ["thinkpad", "prod"]
+[[procedure.config.stage]]
+name = "Deploy"
+enabled = true
+executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-postgis" }]
+
+# ==============================================================================
+# RBAC USER GROUPS FOR AI
+# ==============================================================================
+# Create a Komodo Service User named `ai-operator` in the UI, issue its API key,
+# and add it to the `ai-operator` user group below.
+
+[[user_group]]
+name = "ai-operator"
+users = ["ai-operator"]
+permissions = [
+  # --- DEV tier: full Write + Logs + Inspect + Terminal directly on stack ---
+  { target.type = "Stack", target.id = "medion-hiring-scraper", level = "Write", specific = ["Logs", "Inspect", "Terminal"] },
+
+  # --- GUARDED tier: Read + Logs on stack; Execute only on deploy-* / restart-* procedures ---
+  { target.type = "Stack", target.id = "medion-stick-it-homepage", level = "Read", specific = ["Logs"] },
+  { target.type = "Stack", target.id = "thinkpad-glance", level = "Read", specific = ["Logs"] },
+  { target.type = "Stack", target.id = "thinkpad-iwi-bulletinboard", level = "Read", specific = ["Logs"] },
+  { target.type = "Stack", target.id = "thinkpad-kassensturz", level = "Read", specific = ["Logs"] },
+  { target.type = "Stack", target.id = "thinkpad-monaserver", level = "Read", specific = ["Logs"] },
+  { target.type = "Stack", target.id = "thinkpad-tempserver", level = "Read", specific = ["Logs"] },
+
+  { target.type = "Procedure", target.id = "deploy-medion-stick-it-homepage", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-medion-stick-it-homepage", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-glance", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-glance", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-iwi-bulletinboard", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-iwi-bulletinboard", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-kassensturz", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-kassensturz", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-monaserver", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-monaserver", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-tempserver", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-tempserver", level = "Execute" },
+
+  # --- PROD tier: Read ONLY (no Logs) on stack; Execute only on deploy-* procedures ---
+  { target.type = "Stack", target.id = "medion-actual-budget", level = "Read" },
+  { target.type = "Stack", target.id = "medion-adguard", level = "Read" },
+  { target.type = "Stack", target.id = "medion-immich", level = "Read" },
+  { target.type = "Stack", target.id = "medion-jellyfin", level = "Read" },
+  { target.type = "Stack", target.id = "medion-logging", level = "Read" },
+  { target.type = "Stack", target.id = "medion-nextcloud", level = "Read" },
+  { target.type = "Stack", target.id = "thinkpad-ha", level = "Read" },
+  { target.type = "Stack", target.id = "thinkpad-postgis", level = "Read" },
+
+  { target.type = "Procedure", target.id = "deploy-medion-actual-budget", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-medion-adguard", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-medion-immich", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-medion-jellyfin", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-medion-logging", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-medion-nextcloud", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-ha", level = "Execute" },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-postgis", level = "Execute" },
+]

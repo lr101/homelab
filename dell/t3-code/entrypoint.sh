@@ -58,4 +58,23 @@ if [ -n "${APPS_URL:-}" ]; then
     done
 fi
 
+# Register the komodo-ops MCP server when scoped ai-operator credentials are configured.
+komodo_mcp="$HOME/.agents/skills/komodo-ops/scripts/mcp_server.py"
+if [ -n "${KOMODO_API_KEY:-}" ] && [ -n "${KOMODO_API_SECRET:-}" ] && [ -f "$komodo_mcp" ]; then
+    komodo_addr="${KOMODO_ADDRESS:-https://komodo.medion.lr-projects.de}"
+    timeout 20 claude mcp add --scope user komodo-ops \
+        -e "KOMODO_ADDRESS=$komodo_addr" \
+        -e "KOMODO_API_KEY=$KOMODO_API_KEY" \
+        -e "KOMODO_API_SECRET=$KOMODO_API_SECRET" \
+        -- python3 "$komodo_mcp" >/dev/null 2>&1 || true
+    for profile in "$HOME/.codex" "$HOME/.codex_p"; do
+        CODEX_HOME="$profile" timeout 20 codex mcp add komodo-ops \
+            --env "KOMODO_ADDRESS=$komodo_addr" \
+            --env "KOMODO_API_KEY=$KOMODO_API_KEY" \
+            --env "KOMODO_API_SECRET=$KOMODO_API_SECRET" \
+            -- python3 "$komodo_mcp" \
+            >/dev/null 2>&1 || echo "Could not add the komodo-ops MCP server to $profile" >&2
+    done
+fi
+
 exec "$@"

@@ -155,3 +155,22 @@ locations:
     hooks:
       before:
       - python3 /hooks/postgres-hook.py hiring_scraper-db-1 postgres hiring --backup-dir /data/hiring_scraper/.backup
+
+  komodo:
+    from:
+    - ./komodo
+    to:
+    - local
+    - nas
+    forget: prune
+    monitors:
+    - stats
+    options:
+      backup:
+        exclude:
+        # Live Postgres data directory is not consistent while running;
+        # pg_dump in komodo/.backup plus Komodo's own ./backups snapshots are backed up instead.
+        - '*/postgres-data/*'
+    hooks:
+      before:
+      - python3 /hooks/postgres-hook.py komodo-postgres komodo postgres --backup-dir /data/komodo/.backup
