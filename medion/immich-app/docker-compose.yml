@@ -122,7 +122,7 @@ services:
     image: ghcr.io/damongolding/immich-kiosk:0.48.1
     container_name: immich-kiosk
     tty: true
-    env_file: kiosk.env
+    env_file: kiosk-archive.env
     networks:
     - immich
     - frontend
@@ -141,7 +141,7 @@ services:
     - de.lr-projects.description=Diashow for digital picture frame
     - de.lr-projects.sso=true
     volumes:
-    - ./config:/config
+    - ./config/config-archive.yaml:/config/config.yaml
     restart: always
 volumes:
   model-cache: null

@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/damongolding/immich-kiosk/main/config.schema.json
+
+
+## Clock
+show_time: true
+time_format: 24 # 12 or 24
+show_date: true
+date_format: DD.MM.YYYY
+clock_source: client
+
+## Kiosk behaviour
+duration: 30 # in seconds
+disable_screensaver: true # Ask browser to request a lock that prevents device screens from dimming or locking.
+optimize_images: true # Whether Kiosk should resize images to match your browser screen dimensions for better performance.
+use_gpu: true # Enable GPU acceleration for improved performance.
+
+## Asset sources
+show_archived: false # Allow assets marked as archived to be displayed.
+
+## ID(s) of person or people to display
+people: []
+require_all_people: false # When true, only show images containing all specified people together
+excluded_people: []
+
+## ID(s) of album or albums to display
+albums: []
+album_order: random # random | newest | oldest
+# Album IDs to exclude from being shown. Albums in this list will be filtered from
+# appearing in the frame even if they are included in the 'album' list.
+excluded_albums: []
+
+## Date range or ranges to display
+dates:
+  - "YYYY-MM-DD_to_YYYY-MM-DD"
+
+## Value(s) of tag(s) to display
+tags:
+  - "TAG_VALUE"
+excluded_tags:
+  - "TAG_VALUE"
+
+excluded_partners:
+  - "PARTNER_ID"
+
+memories: false # show memories
+
+## Filters
+# date_filter: last-30-days # only applies to people and random assets
+
+## UI
+show_progress_bar: true # display a progress bar
+disable_ui: false # this is just a shortcut for all ui elements (show_time, show_date, show_image_time, show_image_date)
+frameless: false # remove border around image and rounded corners.
+frame_padding: [50,145,50,165] # padding (px) around the edge of Kiosk; accepts integer or array [top, right, bottom, left]
+hide_cursor: false # Hide cursor/mouse via CSS.
+font_size: 100 # the base font size as a percentage. OMIT the % character
+background_blur: true # display a blurred version of image as background
+background_blur_amount: 10 # amount of blur to apply to background image (sigma)
+theme: fade # which theme to use. fade or solid
+layout: single # which layout to use. single | splitview | splitview-landscape | portrait | landscape
+
+## Sleep mode
+# sleep_start: 22 # sleep mode start time
+# sleep_end: 7 # sleep mode end time
+# sleep_dim_screen: false # dim screen when sleep mode is active (only works with Fully Kiosk Browser)
+sleep_icon: true
+
+## Transition options
+transition: fade # cross-fade, fade or none
+fade_transition_duration: 1 # in seconds
+cross_fade_transition_duration: 1 # in seconds
+
+## Image display settings
+image_fit: contain # none | contain | cover
+image_effect: smart-zoom # none | zoom | smart-zoom
+image_effect_amount: 120
+use_original_image: false # use the original file.
+
+## Video
+show_videos: true
+live_photos: false
+live_photo_loop_delay: 0
+
+## Image METADATA
+show_owner: false # show the owner of the image
+show_album_name: false
+show_person_name: false
+show_person_age: false
+show_image_time: true
+image_time_format: 24 # 12 or 24
+show_image_date: true
+image_date_format: DD.MM.YYYY
+show_image_description: false
+show_image_exif: false
+show_image_location: true
+show_image_qr: false
+hide_countries:
+  - "country to hide"
+show_image_id: false
+
+more_info:
+  display: true
+  like_button_action: favorite
+  hide_button_action: tag
+  show:
+    asset_link: true
+    qr_code: true
+    rating: true
+    like_button: true
+    hide_button: true
+
+
+## Weather feature - you’ll need an API key from OpenWeatherMap
+# weather:
+#   - name: london
+#     lat: 51.5285262
+#     lon: -0.2663999
+#     api: ""
+#     unit: metric
+#     lang: en
+#     forecast: false
+#     default: false
+
+## Add iframes into Kiosk - you can use local files or remote URLs
+#iframe:
+# - https://iframe.immichkiosk.app/pokemon
+# - ./iframes/pokemon.html
+
+## Immich API keys for specific users
+# immich_users_api_keys:
+#   user1: ""
+# show_user: false # show user name
+
+## Offline mode
+# offline_mode:
+#   enabled: false
+#   number_of_assets: 100
+#   max_size: 0
+#   parallel_downloads: 4
+#   expiration_hours: 0
+
+## Options that can NOT be changed via url params
+kiosk:
+  port: 3000
+  behind_proxy: true
+  disable_url_queries: false
+  disable_config_endpoint: false
+  enable_url_builder: false
+  watch_config: true
+  fetched_assets_size: 1000
+  http_timeout: 20
+  password: ""
+  cache: true # cache select api calls
+  prefetch: true # fetch assets in the background
+  asset_weighting: false # use weighting when picking assets
+
+# Photos and videos with at least 2 of these 11 people (generated).
+# Filters do not overlap; larger ones are repeated so everything shows about equally often.
+raw_filters:
+  - name: min2-1-1
+    filter: &f1 '{"type":{"in":["IMAGE","VIDEO"]},"or":[{"personIds":{"all":["c218274f-a980-4c49-83a8-fd9dc1c13700"],"any":["5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"]}},{"personIds":{"all":["3ad9887d-05e0-4c56-95d6-ef5c90f4ff00"],"any":["18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc"]}},{"personIds":{"all":["2c85d669-dfdf-4010-a049-7b41d0e51aa4"],"any":["a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1"]}},{"personIds":{"all":["1e2fca96-d757-4c09-9ac3-d0a2942fdc44"],"any":["77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108"]}}]}'
+  - name: min2-2-1
+    filter: &f2 '{"type":{"in":["IMAGE","VIDEO"]},"or":[{"personIds":{"all":["52028463-d303-4627-afd5-b3268e52eb9f"],"any":["d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd"]}},{"personIds":{"all":["a3bb685b-99b8-4f41-be3d-b90809bd57cc"],"any":["3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4"]}},{"personIds":{"all":["18e52494-f13b-4681-baae-c26d15bb8108"],"any":["1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00"]}},{"personIds":{"all":["5ab3d278-51d0-4e16-98df-e173193933ae"],"any":["46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700"]}},{"personIds":{"all":["46f7e3c2-9c15-4549-b5b7-40bfe51802fd"],"any":["52028463-d303-4627-afd5-b3268e52eb9f","d7622e04-2b30-40e7-b075-703b7670bba1","2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae"]}},{"personIds":{"all":["d7622e04-2b30-40e7-b075-703b7670bba1"],"any":["2c85d669-dfdf-4010-a049-7b41d0e51aa4","a3bb685b-99b8-4f41-be3d-b90809bd57cc","3ad9887d-05e0-4c56-95d6-ef5c90f4ff00","18e52494-f13b-4681-baae-c26d15bb8108","1e2fca96-d757-4c09-9ac3-d0a2942fdc44","77f2c0d4-efbb-4269-b2ca-6d6685ed9a9a"],"none":["c218274f-a980-4c49-83a8-fd9dc1c13700","5ab3d278-51d0-4e16-98df-e173193933ae","46f7e3c2-9c15-4549-b5b7-40bfe51802fd","52028463-d303-4627-afd5-b3268e52eb9f"]}}]}'

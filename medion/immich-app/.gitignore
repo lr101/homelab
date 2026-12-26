@@ -1,4 +1,4 @@
 library/**
 postgres/**
-kiosk.env
+kiosk*.env
 cache/**
