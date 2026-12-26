@@ -44,6 +44,12 @@ access (including PostgreSQL's ability to execute commands as the postgres OS
 user); the development database is not isolated from agents. Root hosts retain
 the helper's existing `runuser` behavior.
 
+## Antigravity
+
+Install it once in T3 under Settings → Providers → Antigravity. The image links
+`~/.local/bin` and `~/.cache/antigravity` to `t3-data/tools/antigravity`, so the
+install and its updates survive recreating the container.
+
 ## Browser sign-in
 
 Traefik signs browsers in, so they need no pairing:

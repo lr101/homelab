@@ -22,7 +22,7 @@ class EntrypointTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.root.chmod(0o755)
-        for name in ('sh', 'id', 'setpriv', 'env', 'awk'):
+        for name in ('sh', 'id', 'setpriv', 'env', 'awk', 'mkdir'):
             source = Path(shutil.which(name))
             self.copy(source, Path('/bin' if name == 'sh' else '/usr/bin') / name)
             result = subprocess.run(['ldd', str(source)], capture_output=True, text=True, check=True)
@@ -70,6 +70,14 @@ class EntrypointTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), '1000')
         self.assertEqual(self.events(), 'bootstrap:1000:/home/node\ngh:1000\n')
+
+    def test_creates_persistent_antigravity_directories_as_node(self):
+        result = self.run_entrypoint('/usr/bin/id', '-u')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ('bin', 'cache'):
+            directory = self.root / 'home/node/.t3/tools/antigravity' / name
+            self.assertTrue(directory.is_dir())
+            self.assertEqual(directory.stat().st_uid, 1000)
 
     def test_initializes_postgres_as_root_before_dropping_privileges(self):
         self.script('pg_isready', '[ -f /pg-ready ]')

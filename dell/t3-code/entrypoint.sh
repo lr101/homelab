@@ -35,6 +35,10 @@ for directory in "$HOME/.t3" "$HOME/.codex" "$HOME/.codex_p" /workspace /opt/mis
     fi
 done
 
+# Targets of the image's ~/.local/bin and ~/.cache/antigravity symlinks, so an
+# Antigravity install survives recreating the container.
+mkdir -p "$HOME/.t3/tools/antigravity/bin" "$HOME/.t3/tools/antigravity/cache"
+
 if [ -f /workspace/bootstrap-codex.sh ]; then
     /workspace/bootstrap-codex.sh
 fi
