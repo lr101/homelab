@@ -28,7 +28,7 @@ Komodo enforces per-stack RBAC for `ai-operator` (defined in `komodo/resources.t
 | Tier | Stacks | What you can do |
 | :--- | :--- | :--- |
 | **`locked` (Tier 0)** | `ionos/*`, `*/traefik`, `medion/pocket-id`, `medion/komodo`, `shared/*`, `dell/t3-code*` | Invisible (`None`). Always manual via SSH/Cockpit. Never ask to unlock Tier-0 stacks for routine work. |
-| **`prod`** | `medion-immich`, `medion-nextcloud`, `medion-actual-budget`, `medion-jellyfin`, `medion-logging`, `medion-adguard`, `thinkpad-ha`, `thinkpad-postgis` | `Read` status/services + `deploy-*` Procedure only (after human PR merge to `main`). No `Logs`, no `Restart`, no `Stop`/`Destroy`. |
+| **`prod`** | `medion-immich`, `medion-nextcloud`, `medion-jellyfin`, `medion-logging`, `medion-adguard`, `thinkpad-ha`, `thinkpad-postgis` | `Read` status/services + `deploy-*` Procedure only (after human PR merge to `main`). No `Logs`, no `Restart`, no `Stop`/`Destroy`. |
 | **`guarded`** | `medion-stick-it-homepage`, `thinkpad-glance`, `thinkpad-iwi-bulletinboard`, `thinkpad-kassensturz`, `thinkpad-monaserver`, `thinkpad-tempserver` | `Read` + `Logs` + `deploy-*` and `restart-*` Procedures. No `Stop`/`Destroy`, no `Write`/`Inspect`/`Terminal`. |
 | **`dev`** | `medion-hiring-scraper` *(and future dev stacks)* | Full `Write` + `Logs` + `Inspect` + `Terminal` directly on the stack. |
 

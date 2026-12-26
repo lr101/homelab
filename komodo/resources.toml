@@ -66,18 +66,6 @@ command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pul
 # ==============================================================================
 
 [[stack]]
-name = "medion-actual-budget"
-tags = ["medion", "prod"]
-[stack.config]
-server = "medion"
-files_on_host = true
-run_directory = "/srv/homelab/medion/actual-budget"
-file_paths = ["docker-compose.yml"]
-[stack.config.pre_deploy]
-path = "/srv/homelab"
-command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
-
-[[stack]]
 name = "medion-adguard"
 tags = ["medion", "prod"]
 [stack.config]
@@ -402,14 +390,6 @@ executions = [{ execution.type = "RestartStack", execution.params.stack = "think
 # --- Prod: deploy only (after human PR merge to main) ---
 
 [[procedure]]
-name = "deploy-medion-actual-budget"
-tags = ["medion", "prod"]
-[[procedure.config.stage]]
-name = "Deploy"
-enabled = true
-executions = [{ execution.type = "DeployStack", execution.params.stack = "medion-actual-budget" }]
-
-[[procedure]]
 name = "deploy-medion-adguard"
 tags = ["medion", "prod"]
 [[procedure.config.stage]]
@@ -500,7 +480,6 @@ permissions = [
   { target.type = "Procedure", target.id = "restart-thinkpad-tempserver", level = "Execute" },
 
   # --- PROD tier: Read ONLY (no Logs) on stack; Execute only on deploy-* procedures ---
-  { target.type = "Stack", target.id = "medion-actual-budget", level = "Read" },
   { target.type = "Stack", target.id = "medion-adguard", level = "Read" },
   { target.type = "Stack", target.id = "medion-immich", level = "Read" },
   { target.type = "Stack", target.id = "medion-jellyfin", level = "Read" },
@@ -509,7 +488,6 @@ permissions = [
   { target.type = "Stack", target.id = "thinkpad-ha", level = "Read" },
   { target.type = "Stack", target.id = "thinkpad-postgis", level = "Read" },
 
-  { target.type = "Procedure", target.id = "deploy-medion-actual-budget", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-medion-adguard", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-medion-immich", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-medion-jellyfin", level = "Execute" },

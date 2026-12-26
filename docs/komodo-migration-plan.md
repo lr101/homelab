@@ -11,7 +11,7 @@ All stack definitions, curated Procedures, and AI RBAC rules live declaratively 
 | Tier | Stacks | AI Permissions (`ai-operator`) | What AI **can** do | What AI **cannot** do |
 | :--- | :--- | :--- | :--- | :--- |
 | **`locked` (Tier 0)** | `ionos/*` (no Periphery), `*/traefik`, `medion/pocket-id`, `medion/komodo`, `shared/*`, `dell/t3-code*` | **`None`** (not registered in Komodo) | Nothing (completely invisible) | Cannot touch VPN, SSO, reverse proxies, backups, Komodo itself, or T3 Code |
-| **`prod`** | `medion-immich`, `medion-nextcloud`, `medion-actual-budget`, `medion-jellyfin`, `medion-logging`, `medion-adguard`, `thinkpad-ha`, `thinkpad-postgis` | **Stack:** `Read` (no `Logs`)<br>**Procedures:** `Execute` on `deploy-*` only | Check container status/health; trigger `deploy-*` after you merge a PR to `main` | Read logs, restart/stop/destroy, edit compose/env, `inspect`, `exec` |
+| **`prod`** | `medion-immich`, `medion-nextcloud`, `medion-jellyfin`, `medion-logging`, `medion-adguard`, `thinkpad-ha`, `thinkpad-postgis` | **Stack:** `Read` (no `Logs`)<br>**Procedures:** `Execute` on `deploy-*` only | Check container status/health; trigger `deploy-*` after you merge a PR to `main` | Read logs, restart/stop/destroy, edit compose/env, `inspect`, `exec` |
 | **`guarded`** | `medion-stick-it-homepage`, `thinkpad-glance`, `thinkpad-iwi-bulletinboard`, `thinkpad-kassensturz`, `thinkpad-monaserver`, `thinkpad-tempserver` | **Stack:** `Read` + `Logs`<br>**Procedures:** `Execute` on `deploy-*` and `restart-*` | Check status, read container logs, deploy merged `main` PRs, restart stack | Stop/destroy stack, edit compose/env, `inspect`, `exec` |
 | **`dev`** | `medion-hiring-scraper` *(+ any future dev stacks)* | **Stack:** `Write` + `Logs` + `Inspect` + `Terminal` | Full compose/env iteration, deploy, pull, restart, stop, logs, container inspect, and exec on the dev stack | Cannot touch Tier-0, `prod`, or `guarded` stacks (and still follows `AGENTS.md` secret rules) |
 
@@ -178,7 +178,7 @@ Please do the following steps in order:
 
 ## 6. Optional: Temporary Admin Handoff vs. GitOps Setup
 
-You do **not** need to give T3 a permanent admin account to finish setup—[`komodo/resources.toml`](../komodo/resources.toml) already defines all 15 stacks, 20 curated Procedures, and the `ai-operator` RBAC group declaratively in Git:
+You do **not** need to give T3 a permanent admin account to finish setup—[`komodo/resources.toml`](../komodo/resources.toml) already defines all 14 stacks, 19 curated Procedures, and the `ai-operator` RBAC group declaratively in Git:
 
 1. **Recommended (Zero admin key shared with AI):**
    - You create one **Resource Sync** in Komodo UI pointing at `komodo/resources.toml` on `main` and click **Execute Sync**.
