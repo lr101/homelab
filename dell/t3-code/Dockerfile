@@ -83,8 +83,8 @@ ENV PATH="/opt/mise/shims:/usr/local/share/mise/shims:${PATH}"
 
 # System installs remain visible when Compose bind-mounts /opt/mise.
 # Match MonaServer's mise.toml while keeping the base Node for T3 itself.
-# Antigravity is not installed here: T3 installs and updates its own copy
-# (Settings → Providers → Antigravity), kept in t3-data/tools/antigravity-acp.
+# Antigravity is not installed here: T3 installs it (Settings → Providers →
+# Antigravity) and it updates itself. Symlinks below keep it in t3-data.
 RUN mkdir -p /etc/mise && \
     printf '%s\n' '[tools]' \
         'go = "1.27.1"' \
@@ -167,13 +167,20 @@ RUN printf '%s\n' 'node ALL=(postgres) NOPASSWD: /usr/bin/psql' \
         > /etc/sudoers.d/t3-preview-postgres && \
     chmod 0440 /etc/sudoers.d/t3-preview-postgres && \
     visudo -cf /etc/sudoers.d/t3-preview-postgres && \
-    mkdir -p /home/node/.t3 /home/node/.codex /home/node/.codex_p /home/node/.agents/skills /workspace && \
+    mkdir -p /home/node/.t3 /home/node/.codex /home/node/.codex_p /home/node/.agents/skills \
+        /home/node/.local /home/node/.cache /workspace && \
     chown -R node:node /home/node /workspace && \
     chmod 0711 /root && \
     ln -s /home/node/.t3 /root/.t3 && \
     ln -s /home/node/.codex /root/.codex && \
     ln -s /home/node/.codex_p /root/.codex_p && \
     ln -s /home/node/.agents /root/.agents
+
+# The Antigravity installer writes to ~/.local/bin and stages downloads in
+# ~/.cache/antigravity. Keep both in the persisted ~/.t3, on one filesystem so
+# updates can be renamed into place. The entrypoint creates the targets.
+RUN ln -s /home/node/.t3/tools/antigravity/bin /home/node/.local/bin && \
+    ln -s /home/node/.t3/tools/antigravity/cache /home/node/.cache/antigravity
 
 WORKDIR /workspace
 
