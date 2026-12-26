@@ -69,7 +69,7 @@ Runs lightweight services that should stay up even when Medion or Dell are busy 
 
 Dedicated to interactive coding environments so heavy builds and browser sandboxes never starve household apps.
 
-- **T3 Code**: Personal coding workspace (`code.dell.lr-projects.de`) plus wildcard dev previews (`*.dev.dell.lr-projects.de`).
+- **T3 Code**: Personal coding workspace (`code.dell.lr-projects.de`) plus wildcard dev previews (`*.dev.dell.lr-projects.de`). Browsers sign in with Pocket ID (group `homelab-admin`).
 - **T3 Code for Dad**: Separate, isolated workspace (`code-dad.dell.lr-projects.de`) with its own login group (`t3-code-papa`), workspace, and browser sign-in—no pairing needed.
 - **T3 Code for Maxim**: The same for Maxim (`maxim-ai.dell.lr-projects.de`, group `t3-code-maxim`).
 - **Family apps**: Apps put online by the agents in T3 Code, at `*.apps.dell.lr-projects.de`, `*.papa.dell.lr-projects.de` and `*.maxim.dell.lr-projects.de`, open to every Pocket ID user. Each T3 Code has its own apps container and PostgreSQL. See [`dell/family-apps/`](../dell/family-apps/).

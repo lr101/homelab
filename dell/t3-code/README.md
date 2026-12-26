@@ -46,50 +46,62 @@ the helper's existing `runuser` behavior.
 
 ## Browser sign-in
 
-This instance (`code.dell`) has no Traefik sign-in: T3 Code's own browser
-pairing protects it, and each browser pairs with a pairing link from T3.
+Traefik signs browsers in, so they need no pairing:
 
-Dad's instance (`code-dad.dell`) is signed in by Traefik instead:
+1. A Pocket ID middleware admits only members of one group. Its session cookie lasts 180 days.
+2. A token middleware then sends a long-lived T3 session token (`Authorization: Bearer …`) to T3 and drops browser
+   cookies, so a stale T3 cookie cannot override it.
 
-1. `oidc-auth-t3-dad` (Pocket ID) admits only members of the group
-   `t3-code-papa`. Its session cookie lasts 180 days.
-2. `t3-token-dad` then sends a long-lived T3 session token
-   (`Authorization: Bearer …`) to T3 and drops browser cookies, so a stale T3
-   cookie cannot override it.
+| Address | Pocket ID middleware | Group | Token middleware | Variable in Traefik's `.env` |
+| :--- | :--- | :--- | :--- | :--- |
+| `code.dell` (this instance) | `oidc-auth-t3-own` | `homelab-admin` | `t3-token-own` | `T3_TOKEN_OWN` |
+| `code-dad.dell` | `oidc-auth-t3-dad` | `t3-code-papa` | `t3-token-dad` | `T3_TOKEN_DAD` |
+| `maxim-ai.dell` | `oidc-auth-t3-maxim` | `t3-code-maxim` | `t3-token-maxim` | `T3_TOKEN_MAXIM` |
 
-The token lives in the Traefik `.env` as `T3_TOKEN_DAD`. If the variable is
-empty, Traefik leaves requests unchanged and T3's normal pairing applies.
+If the variable is empty, Traefik leaves requests unchanged and T3's normal pairing applies after Pocket ID.
 Anyone admitted by Pocket ID gets full T3 access, so keep the group membership
-tight. The Traefik dashboard shows middleware settings, including the token,
+tight. The Traefik dashboard shows middleware settings, including the tokens,
 so its dashboard and API are restricted to the Pocket ID group `homelab-admin`.
 
-Issue or rotate Dad's token (it appears as `traefik-proxy` in T3's connections;
-revoking it there signs his browsers out until a new one is set):
+### Set up or rotate the token
+
+1. Once only: in Pocket ID, add this callback URL to the Dell Traefik's client (the one behind `admin.dell`), and allow
+   the group there if the client is limited to certain groups:
+   ```text
+   https://code.dell.lr-projects.de/oidc/callback
+   ```
+2. On the Dell, issue a token (for the other instances, use the container `t3-code-dad` or `t3-code-maxim`):
+   ```sh
+   docker exec --user node t3-code-server t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
+   ```
+3. Put it in `../traefik/.env` as `T3_TOKEN_OWN=...` and recreate Traefik so it reads the new environment:
+   ```sh
+   docker compose -f ../traefik/docker-compose.yml up -d
+   ```
+4. Once only: run `docker compose up -d t3-code` here to apply the router label. This restarts T3 and stops running agents.
+
+The token appears as `traefik-proxy` in T3's connections. After rotating, revoke the old one. Revoking the one in use
+signs the browsers out until a new one is set:
 
 ```sh
-docker exec t3-code-dad t3 auth session issue --ttl 3650d --label traefik-proxy --token-only
-docker exec t3-code-dad t3 auth session list
-docker exec t3-code-dad t3 auth session revoke <session-id>
+docker exec --user node t3-code-server t3 auth session list
+docker exec --user node t3-code-server t3 auth session revoke <session-id>
 ```
-
-Put the token in `../traefik/.env` and recreate Traefik so it reads the new
-environment: `docker compose -f ../traefik/docker-compose.yml up -d`.
 
 ## Mobile and desktop apps
 
-The apps authenticate with a DPoP-bound token: each request carries a proof
-that names its exact URL. For WebSocket upgrades Traefik sends
-`X-Forwarded-Proto: wss`, but T3 only treats a request as HTTPS when that
-header is exactly `https`, so it rebuilt the URL as `http://…/ws` and rejected
-the app's WebSocket with 401 `request_mismatch`. The `t3code-ws` router in
-`../traefik/dynamic/t3-code-app-ws.yml` catches WebSocket upgrades for this
-host and forwards them with `X-Forwarded-Proto: https`. Browsers use a cookie
-instead of DPoP and are unaffected.
+The app cannot sign in to Pocket ID. So the router `t3code-app` in
+[`../traefik/dynamic/t3-code-app-ws.yml`](../traefik/dynamic/t3-code-app-ws.yml) sends its requests straight to T3,
+without Pocket ID and without `T3_TOKEN_OWN`. T3 itself then accepts only paired devices, and devices paired earlier
+stay connected. That file also explains why the router sets `X-Forwarded-Proto`.
 
 `code.dell.lr-projects.de` is VPN only: the internal DNS resolves it to the
 Dell's WireGuard address, while public DNS points at IONOS, which has no route
 for it. The phone must be on WireGuard and use the internal DNS. Pair the app
 with `t3 pair` (or "Pair device" in the web UI) and scan the QR code.
+
+Removing someone from the Pocket ID group does not disconnect paired devices. Revoke them in **Settings → Sharing & access**.
+If a T3 update breaks the app, check whether it uses new paths that the router does not cover.
 
 ## Docker and host sandbox requirements
 

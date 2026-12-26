@@ -40,7 +40,9 @@ services:
       - traefik.http.routers.t3code.tls=true
       - traefik.http.routers.t3code.tls.certresolver=cloudflare
       - traefik.http.routers.t3code.service=t3code-svc
-      # No Traefik sign-in: T3 Code's own browser pairing protects this instance.
+      # Pocket ID (group homelab-admin) admits the browser; Traefik then signs it in to T3.
+      # The T3 Code app skips both, see t3code-app in ../traefik/dynamic/t3-code-app-ws.yml.
+      - traefik.http.routers.t3code.middlewares=oidc-auth-t3-own@file,t3-token-own@file
       - traefik.http.services.t3code-svc.loadbalancer.server.port=8080
 
       - 'traefik.http.routers.dev-worktrees.rule=Host(`*.dev.dell.lr-projects.de`)'

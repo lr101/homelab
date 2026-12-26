@@ -15,7 +15,7 @@ When you open a protected service:
 | Integration type | How it works | Apps using it |
 | :--- | :--- | :--- |
 | **Native OIDC** | The app speaks OIDC directly and can map Pocket ID groups to app roles (such as admin vs. user). | Nextcloud, Immich, Grafana, Home Assistant (`home_assistant_admin` / `home_assistant_users`), RustFS |
-| **Traefik OIDC middleware** | The `traefik-oidc-auth` plugin sits in front of apps that have no built-in OIDC and blocks unauthenticated requests before they even reach the app. | AdGuard Home, Uptime Kuma, Traefik dashboards, CrowdSec Manager, Cockpit admin panels, **Dad's T3 Code** |
+| **Traefik OIDC middleware** | The `traefik-oidc-auth` plugin sits in front of apps that have no built-in OIDC and blocks unauthenticated requests before they even reach the app. | AdGuard Home, Uptime Kuma, Traefik dashboards, CrowdSec Manager, Cockpit admin panels, **T3 Code** (own, Dad's and Maxim's) |
 
 ## Group-based access control (Example: Dad's T3 Code)
 

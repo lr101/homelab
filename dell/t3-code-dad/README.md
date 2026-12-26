@@ -9,7 +9,7 @@ with `code.dell.lr-projects.de`, and it has no `*.dev` preview routing.
 Access: Pocket ID admits only members of the group `t3-code-papa`
 (`oidc-auth-t3-dad`), and Traefik then signs the browser in to this T3 server
 with the token in `T3_TOKEN_DAD` (`t3-token-dad`), so no pairing is needed. See
-"Browser sign-in without pairing" in `../t3-code/README.md`. Neither the group
+"Browser sign-in" in `../t3-code/README.md`. Neither the group
 nor the token gives access to the other instance.
 
 ## First deployment
