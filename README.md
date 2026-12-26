@@ -59,6 +59,9 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 |  | Database | - | - | ✅ | ✅ | - |
 |  | Immich Kiosk | [diashow](https://diashow.medion.lr-projects.de) | - | ✅ | ✅ | ✅ |
 | **jellyfin** | Jellyfin | [jellyfin](https://jellyfin.medion.lr-projects.de) | `8096` | ✅ | ✅ | ✅ |
+| **komodo** | Postgres | - | - | ✅ | manual | - |
+|  | Ferretdb | - | - | ✅ | manual | - |
+|  | Core | [komodo](https://komodo.medion.lr-projects.de) | - | ✅ | manual | ✅ |
 | **logging** | Influxdb | [influx](https://influx.medion.lr-projects.de) | - | ✅ | ✅ | - |
 |  | Grafana | [grafana](https://grafana.medion.lr-projects.de) | - | ✅ | ✅ | ✅ |
 |  | Prometheus | [prometheus](https://prometheus.medion.lr-projects.de) | - | ✅ | ✅ | - |
