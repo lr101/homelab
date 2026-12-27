@@ -25,7 +25,6 @@ If you don't know where to begin, follow the **[Getting Started Guide](./getting
 ### Operating & changing
 - [Making changes (Git & deploy)](./making-changes.md) — Repo layout, editing configs, pulling changes, and Docker Compose commands.
 - [Komodo & AI-operated deployments](./komodo.md) — Architecture, `prod`/`guarded`/`dev` RBAC tiers, workflows, design Q&A, and setup lessons learned.
-- [Komodo migration plan](./komodo-migration-plan.md) — Step-by-step rollout checklist, secret migration helper, and per-server Claude Code prompts.
 - [Secret management](./secrets.md) — Keeping `.env` files, keys, and tokens safely out of Git, and rotating secrets.
 - [Backup strategy](./backups.md) — Nightly encrypted 3-2-1 backups with Autorestic, DB hooks, and restoring snapshots.
 - [Monitoring](./monitoring.md) — Glance, Uptime Kuma, Grafana, InfluxDB, Prometheus, and NAS drive health.
