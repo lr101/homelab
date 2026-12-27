@@ -74,6 +74,13 @@ TOOLS: dict[str, tuple[str, dict[str, Any], list[str], dict[str, Any], Any]] = {
         CHANGE,
         lambda a: ["run", a["procedure"]],
     ),
+    "komodo_sync": (
+        "Run the Komodo Resource Sync (`homelab-sync`) to pull latest komodo/resources.toml from merged main. Do not run while a temporary UI permission override is active.",
+        {"sync": {"type": "string", "description": "Optional Resource Sync name (default: homelab-sync)"}},
+        [],
+        CHANGE,
+        lambda a: ["sync", *([a["sync"]] if a.get("sync") else [])],
+    ),
     "komodo_pull": (
         "Pull latest images for a dev stack.",
         {"stack": {"type": "string", "description": "Stack name"}},

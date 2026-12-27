@@ -50,7 +50,7 @@ Acts as the public gateway because home fiber connections rarely have a reliable
 Handles the heaviest workloads, especially anything that benefits from its **NVIDIA GPU** (video transcoding and photo machine learning).
 
 - **Media & photos**: **Immich** (`immich.medion.lr-projects.de`) with NVENC transcoding + **Immich Kiosk** slideshow (`diashow.medion.lr-projects.de`), and **Jellyfin** (`jellyfin.medion.lr-projects.de`) with GPU acceleration.
-- **Personal cloud & finance**: **Nextcloud** (`nextcloud.lr-projects.de`) with Collabora/Euro Office and Elasticsearch search; **Actual Budget** (`budget.medion.lr-projects.de`).
+- **Personal cloud**: **Nextcloud** (`nextcloud.lr-projects.de`) with Collabora/Euro Office and Elasticsearch search.
 - **Core infrastructure**: **Pocket ID** (`sso.lr-projects.de`) for Single Sign-On, **AdGuard Home** (`dns.medion.lr-projects.de`) for home DNS, and **Traefik** for local HTTPS.
 - **Monitoring stack**: **Grafana**, **InfluxDB**, **Prometheus**, and **Uptime Kuma**.
 - **Custom apps**: **Hiring Scraper / Radius** (`jobs.medion.lr-projects.de`) and **Stick-It Homepage** (`stick-it-home.medion.lr-projects.de`).

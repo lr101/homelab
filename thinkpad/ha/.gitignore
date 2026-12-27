@@ -8,3 +8,6 @@ config/**
 !config/dashboards/
 !config/dashboards/**
 mariadb/**
+ha-config/
+.ha-config-changed
+.ha-config-managed-files

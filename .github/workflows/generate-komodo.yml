@@ -1,0 +1,49 @@
+name: Generate Komodo Resources
+
+on:
+  push:
+    branches:
+      - '*'
+    paths:
+      - 'komodo/stacks.toml'
+      - 'komodo/resources.toml'
+      - 'scripts/generate_komodo.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-komodo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-komodo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+
+      - name: Generate komodo/resources.toml
+        run: python3 scripts/generate_komodo.py
+
+      - name: Check if komodo/resources.toml changed
+        id: komodo-diff
+        run: |
+          git diff --exit-code komodo/resources.toml || echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push changes
+        if: steps.komodo-diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add komodo/resources.toml
+          git commit -m "chore(komodo): Auto-generate komodo/resources.toml from stacks.toml"
+          git push

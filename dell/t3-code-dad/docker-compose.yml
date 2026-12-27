@@ -19,6 +19,9 @@ services:
       - CLAUDE_CONFIG_DIR=/home/node/.claude
       # Used by the deploy-app skill to put apps online.
       - APPS_URL=http://t3-code-dad-apps:9000
+      # Used by the komodo-ops skill (scoped via ai-dad to thinkpad-ha only).
+      - KOMODO_ADDRESS=${KOMODO_ADDRESS:-https://komodo.medion.lr-projects.de}
+      - KOMODO_USER_GROUP=ai-dad
     volumes:
       - ./workspace:/workspace
       - ./t3-data:/home/node/.t3
@@ -28,6 +31,8 @@ services:
       # Read-only, so agents cannot change their own rules. Claude Code and Codex look in different places.
       - ../family-apps/skill:/home/node/.claude/skills/deploy-app:ro
       - ../family-apps/skill:/home/node/.agents/skills/deploy-app:ro
+      - ../../komodo/skill:/home/node/.claude/skills/komodo-ops:ro
+      - ../../komodo/skill:/home/node/.agents/skills/komodo-ops:ro
     networks:
       - frontend
       - default
