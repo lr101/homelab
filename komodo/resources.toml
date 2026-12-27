@@ -15,6 +15,7 @@ name = "medion-hiring-scraper"
 tags = ["medion", "dev"]
 [stack.config]
 server = "medion"
+project_name = "hiring_scraper"
 files_on_host = true
 run_directory = "/srv/homelab/medion/hiring_scraper"
 file_paths = ["docker-compose.yml"]
@@ -27,6 +28,7 @@ name = "medion-stick-it-homepage"
 tags = ["medion", "guarded"]
 [stack.config]
 server = "medion"
+project_name = "stick-it-homepage"
 files_on_host = true
 run_directory = "/srv/homelab/medion/stick-it-homepage"
 file_paths = ["docker-compose.yml"]
@@ -39,6 +41,7 @@ name = "medion-adguard"
 tags = ["medion", "prod"]
 [stack.config]
 server = "medion"
+project_name = "adguard"
 files_on_host = true
 run_directory = "/srv/homelab/medion/adguard"
 file_paths = ["docker-compose.yml"]
@@ -51,6 +54,7 @@ name = "medion-immich"
 tags = ["medion", "prod"]
 [stack.config]
 server = "medion"
+project_name = "immich"
 files_on_host = true
 run_directory = "/srv/homelab/medion/immich-app"
 file_paths = ["docker-compose.yml"]
@@ -63,6 +67,7 @@ name = "medion-jellyfin"
 tags = ["medion", "prod"]
 [stack.config]
 server = "medion"
+project_name = "jellyfin"
 files_on_host = true
 run_directory = "/srv/homelab/medion/jellyfin"
 file_paths = ["docker-compose.yml"]
@@ -75,6 +80,7 @@ name = "medion-logging"
 tags = ["medion", "prod"]
 [stack.config]
 server = "medion"
+project_name = "logging"
 files_on_host = true
 run_directory = "/srv/homelab/medion/logging"
 file_paths = ["docker-compose.yml"]
@@ -87,6 +93,7 @@ name = "medion-nextcloud"
 tags = ["medion", "prod"]
 [stack.config]
 server = "medion"
+project_name = "nextcloud"
 files_on_host = true
 run_directory = "/srv/homelab/medion/nextcloud"
 file_paths = ["docker-compose.yaml"]
@@ -99,6 +106,7 @@ name = "thinkpad-glance"
 tags = ["thinkpad", "guarded"]
 [stack.config]
 server = "thinkpad"
+project_name = "glance"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/glance"
 file_paths = ["docker-compose.yml"]
@@ -111,6 +119,7 @@ name = "thinkpad-iwi-bulletinboard"
 tags = ["thinkpad", "guarded"]
 [stack.config]
 server = "thinkpad"
+project_name = "iwi_bulletinboard"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/iwi_bulletinboard"
 file_paths = ["docker-compose.yml"]
@@ -123,6 +132,7 @@ name = "thinkpad-kassensturz"
 tags = ["thinkpad", "guarded"]
 [stack.config]
 server = "thinkpad"
+project_name = "kassensturz"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/kassensturz"
 file_paths = ["docker-compose.yml"]
@@ -135,6 +145,7 @@ name = "thinkpad-monaserver"
 tags = ["thinkpad", "guarded"]
 [stack.config]
 server = "thinkpad"
+project_name = "monaserver"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/monaserver"
 file_paths = ["docker-compose.yml"]
@@ -147,6 +158,7 @@ name = "thinkpad-tempserver"
 tags = ["thinkpad", "guarded"]
 [stack.config]
 server = "thinkpad"
+project_name = "tempserver"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/tempserver"
 file_paths = ["docker-compose.yml"]
@@ -159,6 +171,7 @@ name = "thinkpad-ha"
 tags = ["thinkpad", "prod"]
 [stack.config]
 server = "thinkpad"
+project_name = "ha"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/ha"
 file_paths = ["docker-compose.yaml"]
@@ -171,6 +184,7 @@ name = "thinkpad-postgis"
 tags = ["thinkpad", "prod"]
 [stack.config]
 server = "thinkpad"
+project_name = "postgis"
 files_on_host = true
 run_directory = "/srv/homelab/thinkpad/postgis"
 file_paths = ["docker-compose.yml"]

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -53,6 +54,18 @@ def detect_file_paths(rel_dir: str, explicit: list[str] | None) -> list[str]:
         if (dir_path / candidate).is_file():
             return [candidate]
     raise ValueError(f"No docker-compose.yml/.yaml found in {rel_dir}")
+
+
+def detect_project_name(rel_dir: str, file_paths: list[str], explicit: str | None) -> str:
+    if explicit:
+        return explicit
+    # Match Docker Compose default: top-level `name:` in the compose file, else folder basename.
+    for fp in file_paths:
+        text = (REPO_ROOT / rel_dir / fp).read_text(encoding="utf-8")
+        match = re.search(r"(?m)^name:\s*['\"]?([A-Za-z0-9][A-Za-z0-9_-]*)['\"]?\s*$", text)
+        if match:
+            return match.group(1)
+    return Path(rel_dir).name.lower()
 
 
 def render(config: dict[str, Any]) -> str:
@@ -114,6 +127,7 @@ def render(config: dict[str, Any]) -> str:
         tier = tiers[tier_name]
 
         file_paths = detect_file_paths(rel_dir, s.get("file_paths"))
+        project_name = detect_project_name(rel_dir, file_paths, s.get("project_name"))
         tags = list(dict.fromkeys([server, tier_name, *s.get("extra_tags", [])]))
 
         # Per-stack permission overrides (optional) on top of the tier defaults
@@ -140,6 +154,7 @@ def render(config: dict[str, Any]) -> str:
                 f"tags = {toml_str_list(tags)}",
                 "[stack.config]",
                 f"server = {toml_str(server)}",
+                f"project_name = {toml_str(project_name)}",
                 "files_on_host = true",
                 f"run_directory = {toml_str(f'{repo_root}/{rel_dir}')}",
                 f"file_paths = {toml_str_list(file_paths)}",

@@ -91,9 +91,37 @@ def _list_procedures_map() -> dict[str, dict[str, Any]]:
     return {}
 
 
+def _tag_names_map() -> dict[str, str]:
+    try:
+        tags = api_call("read", "ListTags", {})
+        if isinstance(tags, list):
+            out: dict[str, str] = {}
+            for t in tags:
+                if not isinstance(t, dict):
+                    continue
+                tid = t.get("_id")
+                if isinstance(tid, dict):
+                    tid = tid.get("$oid")
+                tid = tid or t.get("id")
+                name = t.get("name")
+                if tid and name:
+                    out[str(tid)] = str(name)
+            return out
+    except KomodoError:
+        pass
+    return {}
+
+
+def _resolve_tags(raw_tags: Any, tag_map: dict[str, str]) -> list[str]:
+    if not isinstance(raw_tags, list):
+        return []
+    return [tag_map.get(str(t), str(t)) for t in raw_tags]
+
+
 def cmd_list(_args: argparse.Namespace) -> int:
     stacks = api_call("read", "ListStacks", {})
     procs = _list_procedures_map()
+    tag_map = _tag_names_map()
 
     print("=== Visible Stacks ===")
     if isinstance(stacks, list) and stacks:
@@ -101,7 +129,7 @@ def cmd_list(_args: argparse.Namespace) -> int:
             name = s.get("name", "?")
             info = s.get("info", {}) if isinstance(s.get("info"), dict) else {}
             state = info.get("state") or s.get("state") or "unknown"
-            tags = ",".join(s.get("tags", [])) if isinstance(s.get("tags"), list) else ""
+            tags = ",".join(_resolve_tags(s.get("tags", []), tag_map))
             tag_str = f" [{tags}]" if tags else ""
             print(f"- {name}: {state}{tag_str}")
     else:
@@ -119,12 +147,14 @@ def cmd_list(_args: argparse.Namespace) -> int:
 def cmd_status(args: argparse.Namespace) -> int:
     stack = api_call("read", "GetStack", {"stack": args.stack})
     services = api_call("read", "ListStackServices", {"stack": args.stack})
+    tag_map = _tag_names_map()
     info = stack.get("info", {}) if isinstance(stack, dict) else {}
     config = stack.get("config", {}) if isinstance(stack, dict) else {}
     out = {
         "name": stack.get("name", args.stack) if isinstance(stack, dict) else args.stack,
-        "tags": stack.get("tags", []) if isinstance(stack, dict) else [],
+        "tags": _resolve_tags(stack.get("tags", []), tag_map) if isinstance(stack, dict) else [],
         "server_id": config.get("server_id"),
+        "project_name": config.get("project_name"),
         "run_directory": config.get("run_directory"),
         "state": info.get("state"),
         "status": info.get("status"),
