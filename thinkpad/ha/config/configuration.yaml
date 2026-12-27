@@ -2,6 +2,9 @@
 # Loads default set of integrations. Do not remove.
 default_config:
 
+homeassistant:
+  packages: !include_dir_named packages
+
 # Load frontend themes from the themes folder
 frontend:
   themes: !include_dir_merge_named themes
@@ -9,6 +12,15 @@ frontend:
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
+
+lovelace:
+  dashboards:
+    energy-hub:
+      mode: yaml
+      title: Energy Hub
+      icon: mdi:solar-power-variant
+      show_in_sidebar: true
+      filename: dashboards/energy_hub.yaml
 
 http:
   use_x_forwarded_for: true

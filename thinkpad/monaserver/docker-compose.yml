@@ -63,6 +63,10 @@ services:
       - frontend
     env_file:
       - ./.env
+    environment:
+      RUSTFS_BUFFER_PROFILE: WebWorkload
+      RUSTFS_CHECK_UPDATE: "false"
+      RUSTFS_OBS_LOGGER_LEVEL: warn
     labels:
       - traefik.enable=true
       - "traefik.http.routers.rustfs.rule=Host(`minio.lr-projects.de`) || Host(`s3.thinkpad.lr-projects.de`)"

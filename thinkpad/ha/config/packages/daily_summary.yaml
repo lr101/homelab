@@ -1,0 +1,60 @@
+input_datetime:
+  daily_summary_time:
+    name: Daily summary time
+    icon: mdi:clock-outline
+    has_date: false
+    has_time: true
+
+input_boolean:
+  daily_summary_enabled:
+    name: Daily summary
+    icon: mdi:message-text-clock
+
+# Daily summary push notification (time: input_datetime.daily_summary_time) to Lukas' phone (SM-S947B).
+# Test it any time: Settings > Automations & scenes > Scripts > "Send daily summary".
+
+script:
+  send_daily_summary:
+    alias: Send daily summary
+    icon: mdi:message-text-clock
+    sequence:
+      - variables:
+          rooms:
+            Wohnzimmer: "{{ states('sensor.wohnzimmer_fernseher') }}"
+            Slaapkamer: "{{ states('sensor.slaapkamer_raam') }}"
+            Dachboden: "{{ states('sensor.maxim_dachboden') }}"
+            Kelder: "{{ states('sensor.kelder') }}"
+      - action: notify.mobile_app_sm_s947b
+        data:
+          title: >
+            🏠 Today: {{ states('sensor.energy_hub_house_today') | float(0) | round(1) }} kWh used,
+            {{ states('sensor.energy_hub_self_sufficiency_today') }} % own power
+          message: >-
+            {% set price = states('sensor.energy_hub_grid_price') | float(0) %}
+            {% set imp = states('sensor.energy_hub_grid_import_today') | float(0) %}
+            {% set deye = states('sensor.energy_hub_deye_solar_today') | float(0) %}
+            {% set eco = states('sensor.energy_hub_ecoflow_solar_today') | float(0) %}
+            {% set ns = namespace(room=none, t=999) %}
+            {% for name, val in rooms.items() %}{% if val | is_number and val | float < ns.t %}{% set ns.room = name %}{% set ns.t = val | float %}{% endif %}{% endfor %}
+            ⚡ Grid {{ imp | round(1) }} kWh = {{ '%.2f' | format(imp * price) }} € · saved {{ '%.2f' | format(states('sensor.energy_hub_saved_today') | float(0)) }} €
+            ☀️ Solar {{ (deye + eco) | round(2) }} kWh (Garten {{ deye | round(2) }} · oben {{ eco | round(2) }})
+            {% if states('sensor.energy_hub_heat_pump_today') | float(0) > 0 %}♨️ Heat pump ≈ {{ states('sensor.energy_hub_heat_pump_today') | float(0) | round(1) }} kWh = {{ '%.2f' | format(states('sensor.energy_hub_heat_pump_today') | float(0) * price) }} €
+            {% endif %}🔋 Battery {{ states('sensor.energy_hub_battery') }} % – {{ states('sensor.energy_hub_battery_time') }}
+            🌡️ Outside {{ states('sensor.outside_low_24h') }}–{{ states('sensor.outside_high_24h') }} °C · inside Ø {{ states('sensor.indoor_average') }} °C{% if ns.room %} · coldest {{ ns.room }} {{ ns.t | round(1) }} °C{% endif %}
+          data:
+            tag: daily-summary
+            group: energy
+            clickAction: /energy-hub/now
+
+automation:
+  - id: daily_summary_2100
+    alias: Daily summary
+    triggers:
+      - trigger: time
+        at: input_datetime.daily_summary_time
+    conditions:
+      - condition: state
+        entity_id: input_boolean.daily_summary_enabled
+        state: "on"
+    actions:
+      - action: script.send_daily_summary

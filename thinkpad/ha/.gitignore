@@ -3,4 +3,8 @@ config/**
 !config/automations.yaml
 !config/scripts.yaml
 !config/scenes.yaml
+!config/packages/
+!config/packages/**
+!config/dashboards/
+!config/dashboards/**
 mariadb/**

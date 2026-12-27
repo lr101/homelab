@@ -1,0 +1,45 @@
+# Helper sensors for the Home (Overview) dashboard.
+
+sensor:
+  - platform: statistics
+    name: "Outside Low 24h"
+    unique_id: home_outside_low_24h
+    entity_id: sensor.buiten2
+    state_characteristic: value_min
+    max_age: { hours: 24 }
+    sampling_size: 2000
+    precision: 1
+
+  - platform: statistics
+    name: "Outside High 24h"
+    unique_id: home_outside_high_24h
+    entity_id: sensor.buiten2
+    state_characteristic: value_max
+    max_age: { hours: 24 }
+    sampling_size: 2000
+    precision: 1
+
+template:
+  - sensor:
+      - name: "Indoor Average"
+        unique_id: home_indoor_average
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: >
+          {% set v = ['sensor.wohnzimmer_fernseher', 'sensor.woonkamer_sofa',
+                      'sensor.slaapkamer_deur', 'sensor.slaapkamer_raam',
+                      'sensor.maxim_dachboden']
+                     | map('states') | select('is_number') | map('float')
+                     | select('>', 0) | list %}
+          {{ (v | sum / v | count) | round(1) if v | count > 0 else none }}
+
+      - name: "Updates Pending"
+        unique_id: home_updates_pending
+        icon: mdi:package-up
+        unit_of_measurement: updates
+        state: "{{ states.update | selectattr('state', 'eq', 'on') | list | count }}"
+        attributes:
+          names: >
+            {{ states.update | selectattr('state', 'eq', 'on')
+               | map(attribute='name') | list | join(', ') }}
