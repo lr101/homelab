@@ -77,6 +77,8 @@ services:
       KOMODO_OIDC_PROVIDER: https://sso.lr-projects.de
       KOMODO_OIDC_USE_FULL_EMAIL: "false"
       KOMODO_DISABLE_USER_REGISTRATION: "true"
+      # Allow first sign-in via Pocket ID; an admin must still enable new accounts.
+      KOMODO_DISABLE_OIDC_USER_REGISTRATION: "false"
       KOMODO_RESOURCE_DIRECTORY: /backups
     volumes:
       - ./keys:/config/keys
