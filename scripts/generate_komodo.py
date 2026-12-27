@@ -116,6 +116,23 @@ def render(config: dict[str, Any]) -> str:
         file_paths = detect_file_paths(rel_dir, s.get("file_paths"))
         tags = list(dict.fromkeys([server, tier_name, *s.get("extra_tags", [])]))
 
+        # Per-stack permission overrides (optional) on top of the tier defaults
+        stack_level = s.get("stack_level", tier["stack_level"])
+        if stack_level not in VALID_LEVELS:
+            raise ValueError(f"Invalid stack_level {stack_level!r} on stack {name!r}")
+
+        extra_specific = s.get("extra_specific", [])
+        for sp in extra_specific:
+            if sp not in VALID_SPECIFIC:
+                raise ValueError(f"Invalid extra_specific {sp!r} on stack {name!r}")
+        stack_specific = list(dict.fromkeys([*tier.get("stack_specific", []), *extra_specific]))
+
+        extra_procedures = s.get("extra_procedures", [])
+        for proc in extra_procedures:
+            if proc not in PROCEDURE_EXECUTIONS:
+                raise ValueError(f"Unsupported extra_procedures {proc!r} on stack {name!r}")
+        stack_procedures = list(dict.fromkeys([*tier.get("procedures", []), *extra_procedures]))
+
         lines.extend(
             [
                 "[[stack]]",
@@ -148,9 +165,9 @@ def render(config: dict[str, Any]) -> str:
             ]
         )
 
-        stack_perms.append((tier_name, name, tier["stack_level"], tier.get("stack_specific", [])))
+        stack_perms.append((tier_name, name, stack_level, stack_specific))
 
-        for proc_kind in tier.get("procedures", []):
+        for proc_kind in stack_procedures:
             stage_name, exec_type = PROCEDURE_EXECUTIONS[proc_kind]
             proc_name = f"{proc_kind}-{name}"
             procedures.append((proc_name, stage_name, exec_type, name, tags))

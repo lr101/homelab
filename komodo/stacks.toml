@@ -7,6 +7,11 @@
 #
 # Tier-0 (`locked`) stacks (ionos/*, */traefik, medion/pocket-id, medion/komodo,
 # shared/*, dell/t3-code*) are intentionally omitted so AI can never see or touch them.
+#
+# Optional per-stack permission overrides on any `[[stack]]` entry:
+#   stack_level      = "Execute"           # override the tier's base level
+#   extra_specific   = ["Logs"]            # add specific permissions on top of the tier
+#   extra_procedures = ["restart"]         # add curated procedures on top of the tier
 
 [meta]
 repo_root = "/srv/homelab"

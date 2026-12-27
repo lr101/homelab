@@ -18,7 +18,7 @@ All stack definitions, tier policies, curated Procedures, and AI RBAC rules are 
 ### Getting "a little more flexibility sometimes"
 
 - **Skill-guided escalation ([`komodo/skill/SKILL.md`](../komodo/skill/SKILL.md)):** Whenever an agent hits a permission block on a `prod` or `guarded` stack (for example, needing `Logs` on `medion-immich` or temporary `Execute`/`Terminal` on a `guarded` stack), the `komodo-ops` skill instructs it to present a short temporary-access request with the exact stack, permission, reason, and 10-second Komodo UI steps (`Settings → User Groups → ai-operator`), and to remind you to revoke it once finished.
-- **Permanent tier change:** Change a stack's `tier = "dev" | "guarded" | "prod"` (or adjust `[tiers.<name>]`) in [`komodo/stacks.toml`](../komodo/stacks.toml), push (GitHub Actions auto-regenerates [`komodo/resources.toml`](../komodo/resources.toml) on the branch before merge), merge the PR, and run Resource Sync.
+- **Permanent tier change or per-stack override:** Change a stack's `tier = "dev" | "guarded" | "prod"`, adjust `[tiers.<name>]`, or add per-stack `extra_specific` / `extra_procedures` / `stack_level` overrides in [`komodo/stacks.toml`](../komodo/stacks.toml), push (GitHub Actions auto-regenerates [`komodo/resources.toml`](../komodo/resources.toml) on the branch before merge), merge the PR, and run Resource Sync.
 - **Config edits on `prod`/`guarded` still always go through Git PRs:** Because `ai-operator` never has `Write` on `prod` or `guarded` stacks, all `docker-compose.yml` and tracked config changes are reviewed by you in a GitHub PR before `main` can be deployed.
 
 ---
