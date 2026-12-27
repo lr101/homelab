@@ -12,6 +12,7 @@
 #   stack_level      = "Execute"           # override the tier's base level
 #   extra_specific   = ["Logs"]            # add specific permissions on top of the tier
 #   extra_procedures = ["restart"]         # add curated procedures on top of the tier
+#   auto_pull        = true / false        # override the tier's auto_pull default
 #   pre_deploy_extra = "bash ..."          # chained with && after git pull in pre_deploy
 #   post_deploy      = "bash ..."          # optional post_deploy hook command
 
@@ -33,16 +34,19 @@ resource_sync = "homelab-sync"
 stack_level = "Write"
 stack_specific = ["Logs", "Inspect", "Terminal"]
 procedures = [] # Direct Write/Execute on stack; no wrapper procedures needed
+auto_pull = true
 
 [tiers.guarded]
 stack_level = "Read"
 stack_specific = ["Logs"]
 procedures = ["deploy", "restart"]
+auto_pull = true
 
 [tiers.prod]
 stack_level = "Read"
 stack_specific = []
 procedures = ["deploy"]
+auto_pull = false # Watchtower updates floating tags nightly; pinned bumps still pull automatically
 
 # ==============================================================================
 # MEDION STACKS
