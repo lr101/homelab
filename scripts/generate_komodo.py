@@ -91,6 +91,8 @@ def render(config: dict[str, Any]) -> str:
         for proc in tier_cfg.get("procedures", []):
             if proc not in PROCEDURE_EXECUTIONS:
                 raise ValueError(f"Unsupported procedure {proc!r} in tier {tier_name!r}")
+        if "auto_pull" in tier_cfg and not isinstance(tier_cfg["auto_pull"], bool):
+            raise ValueError(f"Invalid auto_pull {tier_cfg['auto_pull']!r} in tier {tier_name!r}; expected bool")
 
     stacks: list[dict[str, Any]] = config.get("stack", [])
     seen_names: set[str] = set()
@@ -149,6 +151,10 @@ def render(config: dict[str, Any]) -> str:
                 raise ValueError(f"Unsupported extra_procedures {proc!r} on stack {name!r}")
         stack_procedures = list(dict.fromkeys([*tier.get("procedures", []), *extra_procedures]))
 
+        auto_pull = s.get("auto_pull", tier.get("auto_pull", True))
+        if not isinstance(auto_pull, bool):
+            raise ValueError(f"Invalid auto_pull {auto_pull!r} on stack {name!r}; expected bool")
+
         lines.extend(
             [
                 "[[stack]]",
@@ -157,6 +163,7 @@ def render(config: dict[str, Any]) -> str:
                 "[stack.config]",
                 f"server = {toml_str(server)}",
                 f"project_name = {toml_str(project_name)}",
+                f"auto_pull = {'true' if auto_pull else 'false'}",
                 "files_on_host = true",
                 f"run_directory = {toml_str(f'{repo_root}/{rel_dir}')}",
                 f"file_paths = {toml_str_list(file_paths)}",
