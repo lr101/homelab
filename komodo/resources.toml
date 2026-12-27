@@ -177,7 +177,10 @@ run_directory = "/srv/homelab/thinkpad/ha"
 file_paths = ["docker-compose.yaml"]
 [stack.config.pre_deploy]
 path = "/srv/homelab"
-command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
+command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main && bash /srv/homelab/thinkpad/ha/sync-config.sh"
+[stack.config.post_deploy]
+path = "/srv/homelab/thinkpad/ha"
+command = "bash /srv/homelab/thinkpad/ha/sync-config.sh --post-deploy"
 
 [[stack]]
 name = "thinkpad-postgis"
@@ -341,6 +344,14 @@ enabled = true
 executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-ha" }]
 
 [[procedure]]
+name = "restart-thinkpad-ha"
+tags = ["thinkpad", "prod"]
+[[procedure.config.stage]]
+name = "Restart"
+enabled = true
+executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-ha" }]
+
+[[procedure]]
 name = "deploy-thinkpad-postgis"
 tags = ["thinkpad", "prod"]
 [[procedure.config.stage]]
@@ -391,7 +402,17 @@ permissions = [
   { target.type = "Procedure", target.id = "deploy-medion-logging", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-medion-nextcloud", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-thinkpad-ha", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-ha", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-thinkpad-postgis", level = "Execute" },
   # --- Resource Sync (Execute only; pulls merged main without Write access) ---
   { target.type = "ResourceSync", target.id = "homelab-sync", level = "Execute" },
+]
+
+[[user_group]]
+name = "ai-dad"
+users = ["ai-dad"]
+permissions = [
+  { target.type = "Stack", target.id = "thinkpad-ha", level = "Read", specific = ["Logs"] },
+  { target.type = "Procedure", target.id = "deploy-thinkpad-ha", level = "Execute" },
+  { target.type = "Procedure", target.id = "restart-thinkpad-ha", level = "Execute" },
 ]

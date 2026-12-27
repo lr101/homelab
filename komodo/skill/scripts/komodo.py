@@ -72,11 +72,12 @@ def api_call(group: str, endpoint: str, params: dict[str, Any] | None = None, ti
 
 def _escalation_hint(stack: str, permission: str) -> str:
     addr = (os.environ.get("KOMODO_ADDRESS") or DEFAULT_ADDRESS).rstrip("/")
+    group = (os.environ.get("KOMODO_USER_GROUP") or "ai-operator").strip()
     return (
         f"\nPermission denied for `{permission}` on stack `{stack}`.\n"
         f"Ask the user for temporary flexibility:\n"
         f"  1. Open {addr}\n"
-        f"  2. Settings -> User Groups -> ai-operator\n"
+        f"  2. Settings -> User Groups -> {group}\n"
         f"  3. Temporarily enable `{permission}` on `{stack}` and click Save\n"
         f"  4. Remember to remind the user to revoke `{permission}` after finishing."
     )
