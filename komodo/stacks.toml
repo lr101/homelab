@@ -8,10 +8,12 @@
 # Tier-0 (`locked`) stacks (ionos/*, */traefik, medion/pocket-id, medion/komodo,
 # shared/*, dell/t3-code*) are intentionally omitted so AI can never see or touch them.
 #
-# Optional per-stack permission overrides on any `[[stack]]` entry:
+# Optional per-stack permission/hook overrides on any `[[stack]]` entry:
 #   stack_level      = "Execute"           # override the tier's base level
 #   extra_specific   = ["Logs"]            # add specific permissions on top of the tier
 #   extra_procedures = ["restart"]         # add curated procedures on top of the tier
+#   pre_deploy_extra = "bash ..."          # chained with && after git pull in pre_deploy
+#   post_deploy      = "bash ..."          # optional post_deploy hook command
 
 [meta]
 repo_root = "/srv/homelab"
@@ -144,7 +146,11 @@ name = "thinkpad-ha"
 server = "thinkpad"
 dir = "thinkpad/ha"
 tier = "prod"
-# Note: thinkpad/ha/config/secrets.yaml remains on ThinkPad host.
+extra_procedures = ["restart"]
+pre_deploy_extra = "bash /srv/homelab/thinkpad/ha/sync-config.sh"
+post_deploy = "bash /srv/homelab/thinkpad/ha/sync-config.sh --post-deploy"
+# Note: HA YAML config lives in https://github.com/lr101/ha-config and is synced
+# into thinkpad/ha/config/ by sync-config.sh; thinkpad/ha/config/secrets.yaml remains on ThinkPad.
 # env_vars = [...]
 
 [[stack]]
@@ -153,3 +159,18 @@ server = "thinkpad"
 dir = "thinkpad/postgis"
 tier = "prod"
 # env_vars = ["PG_USER", "PG_PASSWORD"]
+
+# ==============================================================================
+# ADDITIONAL SCOPED USER GROUPS
+# ==============================================================================
+# NOTE: Every username listed in `users` must exist in Komodo UI (Settings -> Users)
+# before running Resource Sync, otherwise Komodo rejects the sync with unknown user.
+
+[[user_group]]
+name = "ai-dad"
+users = ["ai-dad"]
+permissions = [
+  { target_type = "Stack", target_id = "thinkpad-ha", level = "Read", specific = ["Logs"] },
+  { target_type = "Procedure", target_id = "deploy-thinkpad-ha", level = "Execute" },
+  { target_type = "Procedure", target_id = "restart-thinkpad-ha", level = "Execute" },
+]

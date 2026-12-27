@@ -31,6 +31,7 @@ PROCEDURE_EXECUTIONS: dict[str, tuple[str, str]] = {
 
 VALID_LEVELS = {"None", "Read", "Execute", "Write"}
 VALID_SPECIFIC = {"Logs", "Inspect", "Terminal", "Attach", "Processes"}
+VALID_TARGET_TYPES = {"Stack", "Procedure", "ResourceSync", "Server", "Deployment", "Build", "Repo", "Action"}
 
 
 def toml_str(value: str) -> str:
@@ -172,14 +173,29 @@ def render(config: dict[str, Any]) -> str:
                 lines.append(f"{var}=[[{env_prefix}_{var}]]")
             lines.append('"""')
 
+        pre_deploy_extra = (s.get("pre_deploy_extra") or "").strip()
+        stack_pre_deploy = f"{pre_deploy_cmd} && {pre_deploy_extra}" if pre_deploy_extra else pre_deploy_cmd
+
         lines.extend(
             [
                 "[stack.config.pre_deploy]",
                 f"path = {toml_str(repo_root)}",
-                f"command = {toml_str(pre_deploy_cmd)}",
-                "",
+                f"command = {toml_str(stack_pre_deploy)}",
             ]
         )
+
+        post_deploy = (s.get("post_deploy") or "").strip()
+        if post_deploy:
+            post_deploy_path = (s.get("post_deploy_path") or f"{repo_root}/{rel_dir}").strip()
+            lines.extend(
+                [
+                    "[stack.config.post_deploy]",
+                    f"path = {toml_str(post_deploy_path)}",
+                    f"command = {toml_str(post_deploy)}",
+                ]
+            )
+
+        lines.append("")
 
         stack_perms.append((tier_name, name, stack_level, stack_specific))
 
@@ -255,6 +271,56 @@ def render(config: dict[str, Any]) -> str:
 
     lines.append("]")
     lines.append("")
+
+    known_procs = {p[0] for p in procedures}
+    extra_groups: list[dict[str, Any]] = config.get("user_group", [])
+    seen_groups = {ai_group}
+    for group in extra_groups:
+        gname = group["name"]
+        if gname in seen_groups:
+            raise ValueError(f"Duplicate user_group name: {gname}")
+        seen_groups.add(gname)
+
+        gusers = group.get("users", [])
+        gperms = group.get("permissions", [])
+        lines.extend(
+            [
+                "[[user_group]]",
+                f"name = {toml_str(gname)}",
+                f"users = {toml_str_list(gusers)}",
+                "permissions = [",
+            ]
+        )
+        for perm in gperms:
+            ttype = perm["target_type"]
+            tid = perm["target_id"]
+            level = perm["level"]
+            specific = perm.get("specific", [])
+            if ttype not in VALID_TARGET_TYPES:
+                raise ValueError(f"Invalid target_type {ttype!r} in user_group {gname!r}")
+            if level not in VALID_LEVELS:
+                raise ValueError(f"Invalid level {level!r} in user_group {gname!r}")
+            for sp in specific:
+                if sp not in VALID_SPECIFIC:
+                    raise ValueError(f"Invalid specific {sp!r} in user_group {gname!r}")
+            if ttype == "Stack" and tid not in seen_names:
+                raise ValueError(f"user_group {gname!r} references unknown Stack {tid!r}")
+            if ttype == "Procedure" and tid not in known_procs:
+                raise ValueError(f"user_group {gname!r} references unknown Procedure {tid!r}")
+
+            if specific:
+                lines.append(
+                    f'  {{ target.type = {toml_str(ttype)}, target.id = {toml_str(tid)}, '
+                    f"level = {toml_str(level)}, specific = {toml_str_list(specific)} }},"
+                )
+            else:
+                lines.append(
+                    f'  {{ target.type = {toml_str(ttype)}, target.id = {toml_str(tid)}, '
+                    f"level = {toml_str(level)} }},"
+                )
+        lines.append("]")
+        lines.append("")
+
     return "\n".join(lines)
 
 

@@ -55,6 +55,20 @@ GIT_COMMITTER_EMAIL=...
 Without the `GIT_*` variables, commits use the image's system-wide identity
 (`lr101-coding-bot`). Apply changes with `docker compose up -d`.
 
+## Optional: Home Assistant operations (`komodo-ops`)
+
+To let Dad's agents edit Home Assistant YAML config and redeploy `thinkpad-ha`:
+
+1. Set `GH_TOKEN` in `.env` to a fine-grained GitHub token scoped only to
+   `lr101/ha-config` (Contents: Read & Write), and clone
+   `https://github.com/lr101/ha-config` into `workspace/ha-config`.
+2. In Komodo UI (`https://komodo.medion.lr-projects.de`), create a non-admin
+   Service User named `ai-dad`, generate an API key, and add
+   `KOMODO_API_KEY` + `KOMODO_API_SECRET` to `.env`.
+3. Recreate the container (`docker compose up -d`). The `ai-dad` RBAC group
+   (defined in `komodo/stacks.toml`) restricts this key strictly to
+   `thinkpad-ha` (`Read` + `Logs` + `deploy-thinkpad-ha` / `restart-thinkpad-ha`).
+
 ## Updating
 
 Rebuild after changes to `../t3-code` (Docker reuses the cached layers from the
