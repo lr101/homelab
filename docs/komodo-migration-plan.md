@@ -6,7 +6,7 @@ This plan sets up **Komodo Core v2** on **Medion** with **Komodo Periphery** age
 
 ## 1. Permission Tiers (`locked` / `prod` / `guarded` / `dev`)
 
-All stack definitions, curated Procedures, and AI RBAC rules live declaratively in [`komodo/resources.toml`](../komodo/resources.toml).
+All stack definitions, tier policies, curated Procedures, and AI RBAC rules are configured in [`komodo/stacks.toml`](../komodo/stacks.toml), which auto-generates [`komodo/resources.toml`](../komodo/resources.toml) via [`scripts/generate_komodo.py`](../scripts/generate_komodo.py) (and `.github/workflows/generate-komodo.yml` on push).
 
 | Tier | Stacks | AI Permissions (`ai-operator`) | What AI **can** do | What AI **cannot** do |
 | :--- | :--- | :--- | :--- | :--- |
@@ -18,7 +18,7 @@ All stack definitions, curated Procedures, and AI RBAC rules live declaratively 
 ### Getting "a little more flexibility sometimes"
 
 - **Skill-guided escalation ([`komodo/skill/SKILL.md`](../komodo/skill/SKILL.md)):** Whenever an agent hits a permission block on a `prod` or `guarded` stack (for example, needing `Logs` on `medion-immich` or temporary `Execute`/`Terminal` on a `guarded` stack), the `komodo-ops` skill instructs it to present a short temporary-access request with the exact stack, permission, reason, and 10-second Komodo UI steps (`Settings → User Groups → ai-operator`), and to remind you to revoke it once finished.
-- **Permanent tier change:** Move a stack between `prod` / `guarded` / `dev` in [`komodo/resources.toml`](../komodo/resources.toml), merge the PR, and run Resource Sync.
+- **Permanent tier change or per-stack override:** Change a stack's `tier = "dev" | "guarded" | "prod"`, adjust `[tiers.<name>]`, or add per-stack `extra_specific` / `extra_procedures` / `stack_level` overrides in [`komodo/stacks.toml`](../komodo/stacks.toml), push (GitHub Actions auto-regenerates [`komodo/resources.toml`](../komodo/resources.toml) on the branch before merge), merge the PR, and run Resource Sync.
 - **Config edits on `prod`/`guarded` still always go through Git PRs:** Because `ai-operator` never has `Write` on `prod` or `guarded` stacks, all `docker-compose.yml` and tracked config changes are reviewed by you in a GitHub PR before `main` can be deployed.
 
 ---
@@ -45,10 +45,10 @@ Komodo is a **control plane only**, not a runtime dependency:
 
 Per [`AGENTS.md`](../AGENTS.md), **neither T3 nor local Claude Code ever reads or prints `.env` files**.
 
-- **Phase 1 (Deploy first, keep host `.env` files):** In [`komodo/resources.toml`](../komodo/resources.toml), every stack's `environment` block starts commented out. Komodo deploys using the existing host `.env` files without modifying them.
+- **Phase 1 (Deploy first, keep host `.env` files):** In [`komodo/stacks.toml`](../komodo/stacks.toml), every stack's `env_vars` starts commented out so the generated [`komodo/resources.toml`](../komodo/resources.toml) does not overwrite existing host `.env` files.
 - **Phase 2 (Migrate secrets stack by stack):** Run [`scripts/migrate-env-to-komodo.py`](../scripts/migrate-env-to-komodo.py) **yourself** on the host (first with `--dry-run`, then live using a temporary admin API key):
-  - The script reads `<stack>/.env` locally, pushes every key to Komodo as a Variable with `is_secret = true` (named `<HOST>_<STACK>_<KEY>`), and prints ONLY the safe `environment = """KEY=[[VAR]]"""` snippet (no secret values!).
-  - Paste/uncomment that snippet in [`komodo/resources.toml`](../komodo/resources.toml), sync, deploy the stack, and verify it stays healthy.
+  - The script reads `<stack>/.env` locally, pushes every key to Komodo as a Variable with `is_secret = true` (named `<HOST>_<STACK>_<KEY>`), and prints ONLY the safe `env_vars = [...]` snippet (no secret values!).
+  - Paste/uncomment `env_vars` in [`komodo/stacks.toml`](../komodo/stacks.toml), push (or run `python3 scripts/generate_komodo.py`), merge, sync, deploy the stack, and verify it stays healthy.
   - Recommended migration order: **`dev`** (`medion-hiring-scraper`) → **`guarded`** (`thinkpad-tempserver`, `thinkpad-monaserver`) → **`prod`** (`medion-logging`, `thinkpad-postgis`, `medion-immich`, `medion-adguard`, `medion-nextcloud`, `thinkpad-ha`).
 - **Files that intentionally stay on the host** (not single-`.env` files):
   - `medion/immich-app/kiosk.env` (Komodo renders one `env_file_path` per stack; `kiosk.env` stays on Medion unless later folded into `.env`).

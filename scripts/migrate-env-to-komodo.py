@@ -137,10 +137,10 @@ def main() -> int:
             print("Error: both API key and API secret are required.", file=sys.stderr)
             return 1
 
-    toml_lines: list[str] = []
+    keys: list[str] = []
     for key, val in entries:
         var_name = f"{prefix}_{key}"
-        toml_lines.append(f"{key}=[[{var_name}]]")
+        keys.append(key)
         if args.dry_run:
             print(f"[dry-run] would upsert secret variable: {var_name}")
         else:
@@ -154,12 +154,10 @@ def main() -> int:
             )
             print(f"[{action}] {var_name}")
 
-    print("\n--- Safe snippet for komodo/resources.toml (no secret values) ---")
-    print('env_file_path = ".env"')
-    print('environment = """')
-    for line in toml_lines:
-        print(line)
-    print('"""')
+    print("\n--- Safe snippet for komodo/stacks.toml (no secret values) ---")
+    print(f"env_prefix = {json.dumps(prefix)}")
+    print(f"env_vars = {json.dumps(keys)}")
+    print("# Then run: python3 scripts/generate_komodo.py (or push and let GitHub Actions regenerate resources.toml)")
     return 0
 
 

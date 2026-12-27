@@ -23,7 +23,7 @@ $K run <procedure>
 
 ## Permission Tiers
 
-Komodo enforces per-stack RBAC for `ai-operator` (defined in `komodo/resources.toml`):
+Komodo enforces per-stack RBAC for `ai-operator` (configured in `komodo/stacks.toml`, auto-generated into `komodo/resources.toml`):
 
 | Tier | Stacks | What you can do |
 | :--- | :--- | :--- |
@@ -71,4 +71,4 @@ When you hit a permission error (or know a task needs temporary elevated access)
    - Even on `dev` stacks where `Inspect` and `Terminal` are allowed, **never** print, log, or commit secret values, passwords, tokens, or `.env` contents (see `AGENTS.md`).
    - When adding a new secret variable, add `${VAR}` to `docker-compose.yml` and a placeholder to `.env.example`, and ask the user to add the value in Komodo Variables (or run `scripts/migrate-env-to-komodo.py`).
 3. **Check `list` or `status` before acting.** Never stop or destroy a stack unless the user explicitly asked for it.
-4. **Keep `komodo` changes declarative.** Permanent tier changes belong in `komodo/resources.toml` via PR + Resource Sync, not permanent click-ops edits in Komodo UI.
+4. **Keep `komodo` changes declarative.** Permanent tier changes belong in `komodo/stacks.toml` (run `python3 scripts/generate_komodo.py` or let GitHub Actions regenerate `komodo/resources.toml` on push) via PR + Resource Sync, not permanent click-ops edits in Komodo UI.

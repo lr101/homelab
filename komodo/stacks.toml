@@ -1,0 +1,151 @@
+# Komodo Stacks & Tier Policy — Human-Edited Source of Truth
+#
+# Edit THIS file to add stacks, change a stack's tier, or adjust tier permissions.
+# `komodo/resources.toml` is auto-generated from this file by:
+#   python3 scripts/generate_komodo.py
+# (and automatically updated on push by `.github/workflows/generate-komodo.yml`).
+#
+# Tier-0 (`locked`) stacks (ionos/*, */traefik, medion/pocket-id, medion/komodo,
+# shared/*, dell/t3-code*) are intentionally omitted so AI can never see or touch them.
+#
+# Optional per-stack permission overrides on any `[[stack]]` entry:
+#   stack_level      = "Execute"           # override the tier's base level
+#   extra_specific   = ["Logs"]            # add specific permissions on top of the tier
+#   extra_procedures = ["restart"]         # add curated procedures on top of the tier
+
+[meta]
+repo_root = "/srv/homelab"
+git_branch = "main"
+ai_user_group = "ai-operator"
+ai_users = ["ai-operator"]
+
+# ==============================================================================
+# PERMISSION TIERS (defined once, applied to every stack in that tier)
+# ==============================================================================
+
+[tiers.dev]
+stack_level = "Write"
+stack_specific = ["Logs", "Inspect", "Terminal"]
+procedures = [] # Direct Write/Execute on stack; no wrapper procedures needed
+
+[tiers.guarded]
+stack_level = "Read"
+stack_specific = ["Logs"]
+procedures = ["deploy", "restart"]
+
+[tiers.prod]
+stack_level = "Read"
+stack_specific = []
+procedures = ["deploy"]
+
+# ==============================================================================
+# MEDION STACKS
+# ==============================================================================
+
+[[stack]]
+name = "medion-hiring-scraper"
+server = "medion"
+dir = "medion/hiring_scraper"
+tier = "dev"
+# Uncomment after running `scripts/migrate-env-to-komodo.py` on Medion:
+# env_vars = ["POSTGRES_PASSWORD", "HIRING_DB_PASSWORD", "HIRING_APP_IMAGE", "HIRING_DB_IMAGE"]
+
+[[stack]]
+name = "medion-stick-it-homepage"
+server = "medion"
+dir = "medion/stick-it-homepage"
+tier = "guarded"
+
+[[stack]]
+name = "medion-adguard"
+server = "medion"
+dir = "medion/adguard"
+tier = "prod"
+# env_vars = [...]
+
+[[stack]]
+name = "medion-immich"
+server = "medion"
+dir = "medion/immich-app"
+tier = "prod"
+# Note: kiosk.env stays on host (Komodo writes one env_file_path).
+# env_vars = ["UPLOAD_LOCATION", "DB_DATA_LOCATION", "DB_USERNAME", "DB_DATABASE_NAME", "DB_PASSWORD"]
+
+[[stack]]
+name = "medion-jellyfin"
+server = "medion"
+dir = "medion/jellyfin"
+tier = "prod"
+
+[[stack]]
+name = "medion-logging"
+server = "medion"
+dir = "medion/logging"
+tier = "prod"
+# env_vars = ["DOCKER_INFLUXDB_INIT_PASSWORD", "GF_SECURITY_ADMIN_PASSWORD"]
+
+[[stack]]
+name = "medion-nextcloud"
+server = "medion"
+dir = "medion/nextcloud"
+tier = "prod"
+# env_vars = [...]
+
+# ==============================================================================
+# THINKPAD STACKS
+# ==============================================================================
+
+[[stack]]
+name = "thinkpad-glance"
+server = "thinkpad"
+dir = "thinkpad/glance"
+tier = "guarded"
+
+[[stack]]
+name = "thinkpad-iwi-bulletinboard"
+server = "thinkpad"
+dir = "thinkpad/iwi_bulletinboard"
+tier = "guarded"
+
+[[stack]]
+name = "thinkpad-kassensturz"
+server = "thinkpad"
+dir = "thinkpad/kassensturz"
+tier = "guarded"
+
+[[stack]]
+name = "thinkpad-monaserver"
+server = "thinkpad"
+dir = "thinkpad/monaserver"
+tier = "guarded"
+# Note: firebase-token.json remains on ThinkPad host (mounted file, not .env).
+# env_vars = [
+#   "WEB_HOST", "DATABASE_URL", "RUSTFS_ENDPOINT", "RUSTFS_EXTERNAL_ENDPOINT",
+#   "RUSTFS_ACCESS_KEY", "RUSTFS_SECRET_KEY", "REPORT_HMAC_KEY",
+#   "PUBLIC_EMAIL_LOGIN", "EMAIL_LOGIN_CALLBACK_URL", "EMAIL_LOGIN_HMAC_KEY",
+#   "EMAIL_LOGIN_HMAC_KEY_ID", "EMAIL_DELIVERY_KEY", "EMAIL_DELIVERY_KEY_ID",
+#   "MAIL_HOST", "MAIL_PORT", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM",
+#   "FIREBASE_CONFIG_PATH",
+# ]
+
+[[stack]]
+name = "thinkpad-tempserver"
+server = "thinkpad"
+dir = "thinkpad/tempserver"
+tier = "guarded"
+# env_vars = ["PG_PSW", "INFLUXDB_TOKEN"]
+
+[[stack]]
+name = "thinkpad-ha"
+server = "thinkpad"
+dir = "thinkpad/ha"
+tier = "prod"
+# Note: thinkpad/ha/config/secrets.yaml remains on ThinkPad host.
+# env_vars = [...]
+
+[[stack]]
+name = "thinkpad-postgis"
+server = "thinkpad"
+dir = "thinkpad/postgis"
+tier = "prod"
+# env_vars = ["PG_USER", "PG_PASSWORD"]
