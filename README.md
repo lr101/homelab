@@ -38,7 +38,6 @@ See the full **[Documentation Index](./docs/README.md)** for task shortcuts and 
 
 | Group | Name  | Domain | Ports | Backup | Update | SSO |
 | :--- | :---  | :----- | :--- | :----: | :----: | :--: |
-| **actual-budget** | Actual Server | [budget](https://budget.medion.lr-projects.de) | - | - | ✅ | - |
 | **adguard** | Adguardhome | [dns](https://dns.medion.lr-projects.de) | `53` | ✅ | ✅ | ✅ |
 |  | Adguard Exporter | - | - | ✅ | ✅ | - |
 | **hiring_scraper** | Db | - | - | ✅ | manual | - |
