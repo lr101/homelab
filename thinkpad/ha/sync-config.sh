@@ -155,7 +155,11 @@ while IFS= read -r rel; do
       printf '%s\n' "$rel" >> "$CREATED_LIST"
       echo "  added:   ${rel}"
     fi
-    mkdir -p "$(dirname "$dst")"
+    dst_dir="$(dirname "$dst")"
+    if [ ! -d "$dst_dir" ]; then
+      mkdir -p "$dst_dir"
+      fix_owner "$dst_dir"
+    fi
     cp "$src" "$dst"
     fix_owner "$dst"
     CHANGED=1
