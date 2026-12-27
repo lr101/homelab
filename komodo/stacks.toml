@@ -18,6 +18,10 @@ repo_root = "/srv/homelab"
 git_branch = "main"
 ai_user_group = "ai-operator"
 ai_users = ["ai-operator"]
+# Name of the Komodo Resource Sync in the UI that syncs `komodo/resources.toml`.
+# Grants `ai-operator` `Execute` (NOT Write) so AI can run `RunSync` after you
+# merge PRs to `main` (requires `main` to stay PR-only).
+resource_sync = "homelab-sync"
 
 # ==============================================================================
 # PERMISSION TIERS (defined once, applied to every stack in that tier)

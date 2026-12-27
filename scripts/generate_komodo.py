@@ -74,6 +74,7 @@ def render(config: dict[str, Any]) -> str:
     git_branch = meta.get("git_branch", "main")
     ai_group = meta.get("ai_user_group", "ai-operator")
     ai_users = meta.get("ai_users", ["ai-operator"])
+    resource_sync = (meta.get("resource_sync") or "").strip()
 
     tiers: dict[str, dict[str, Any]] = config.get("tiers", {})
     if not tiers:
@@ -245,6 +246,12 @@ def render(config: dict[str, Any]) -> str:
             lines.append(
                 f'  {{ target.type = "Procedure", target.id = {toml_str(proc_name)}, level = "Execute" }},'
             )
+
+    if resource_sync:
+        lines.append("  # --- Resource Sync (Execute only; pulls merged main without Write access) ---")
+        lines.append(
+            f'  {{ target.type = "ResourceSync", target.id = {toml_str(resource_sync)}, level = "Execute" }},'
+        )
 
     lines.append("]")
     lines.append("")

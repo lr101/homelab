@@ -7,7 +7,7 @@ description: Inspect, deploy, restart, and troubleshoot homelab Docker Compose s
 
 Homelab stacks on **Medion** and **ThinkPad** are operated through **Komodo Core** (`https://komodo.medion.lr-projects.de`) using the scoped `ai-operator` API key.
 
-Use the `komodo-ops` MCP tools (`komodo_list`, `komodo_status`, `komodo_logs`, `komodo_deploy`, `komodo_restart`, `komodo_run_procedure`, `komodo_pull`, `komodo_stop`, `komodo_inspect`, `komodo_check_rbac`) if available, or run the CLI directly:
+Use the `komodo-ops` MCP tools (`komodo_list`, `komodo_status`, `komodo_logs`, `komodo_deploy`, `komodo_restart`, `komodo_run_procedure`, `komodo_sync`, `komodo_pull`, `komodo_stop`, `komodo_inspect`, `komodo_check_rbac`) if available, or run the CLI directly:
 
 ```sh
 K="python3 $HOME/.agents/skills/komodo-ops/scripts/komodo.py"
@@ -17,6 +17,7 @@ $K logs <stack> --tail 100
 $K deploy <stack>
 $K restart <stack>
 $K run <procedure>
+$K sync                # run homelab-sync after a PR to main is merged
 ```
 
 ---
@@ -71,4 +72,4 @@ When you hit a permission error (or know a task needs temporary elevated access)
    - Even on `dev` stacks where `Inspect` and `Terminal` are allowed, **never** print, log, or commit secret values, passwords, tokens, or `.env` contents (see `AGENTS.md`).
    - When adding a new secret variable, add `${VAR}` to `docker-compose.yml` and a placeholder to `.env.example`, and ask the user to add the value in Komodo Variables (or run `scripts/migrate-env-to-komodo.py`).
 3. **Check `list` or `status` before acting.** Never stop or destroy a stack unless the user explicitly asked for it.
-4. **Keep `komodo` changes declarative.** Permanent tier changes belong in `komodo/stacks.toml` (run `python3 scripts/generate_komodo.py` or let GitHub Actions regenerate `komodo/resources.toml` on push) via PR + Resource Sync, not permanent click-ops edits in Komodo UI.
+4. **Keep `komodo` changes declarative.** Permanent tier changes belong in `komodo/stacks.toml` (run `python3 scripts/generate_komodo.py` or let GitHub Actions regenerate `komodo/resources.toml` on push) via PR. Once the user merges the PR to `main`, run `sync` (`komodo_sync`) to apply it in Komodo. **Never run `sync` while a temporary UI permission override is active**, as `RunSync` resets `ai-operator` permissions back to Git.
