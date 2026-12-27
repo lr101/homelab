@@ -24,7 +24,8 @@ If you don't know where to begin, follow the **[Getting Started Guide](./getting
 
 ### Operating & changing
 - [Making changes (Git & deploy)](./making-changes.md) — Repo layout, editing configs, pulling changes, and Docker Compose commands.
-- [Komodo multi-host operations](./komodo-migration-plan.md) — AI-safe deployments across Medion & ThinkPad with `prod`/`guarded`/`dev` RBAC tiers and secret migration.
+- [Komodo & AI-operated deployments](./komodo.md) — Architecture, `prod`/`guarded`/`dev` RBAC tiers, workflows, design Q&A, and setup lessons learned.
+- [Komodo migration plan](./komodo-migration-plan.md) — Step-by-step rollout checklist, secret migration helper, and per-server Claude Code prompts.
 - [Secret management](./secrets.md) — Keeping `.env` files, keys, and tokens safely out of Git, and rotating secrets.
 - [Backup strategy](./backups.md) — Nightly encrypted 3-2-1 backups with Autorestic, DB hooks, and restoring snapshots.
 - [Monitoring](./monitoring.md) — Glance, Uptime Kuma, Grafana, InfluxDB, Prometheus, and NAS drive health.
@@ -39,5 +40,6 @@ If you don't know where to begin, follow the **[Getting Started Guide](./getting
 - **Dashboard (all links in one place):** `https://home.lr-projects.de`
 - **Single Sign-On account:** `https://sso.lr-projects.de`
 - **Uptime status (VPN):** `https://uptime.medion.lr-projects.de`
+- **Komodo deployments (VPN, admin):** `https://komodo.medion.lr-projects.de`
 - **Dad's T3 Code (VPN):** `https://code-dad.dell.lr-projects.de`
 - **Maxim's T3 Code (VPN):** `https://maxim-ai.dell.lr-projects.de`
