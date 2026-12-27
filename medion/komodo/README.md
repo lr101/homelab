@@ -2,7 +2,7 @@
 
 Central multi-host Docker Compose control plane (`https://komodo.medion.lr-projects.de`, VPN-only).
 
-For the full multi-host rollout plan, RBAC tiers (`prod` / `guarded` / `dev`), secret migration steps, and per-server Claude Code prompts, see [`docs/komodo-migration-plan.md`](../../docs/komodo-migration-plan.md).
+For the full architecture, RBAC tiers (`prod` / `guarded` / `dev`), workflows, and setup lessons, see [`docs/komodo.md`](../../docs/komodo.md).
 
 ## Design notes
 
@@ -30,7 +30,7 @@ For the full multi-host rollout plan, RBAC tiers (`prod` / `guarded` / `dev`), s
    docker compose ps
    ```
 4. **Enable your Pocket ID admin user:** Sign in once via Pocket ID at `https://komodo.medion.lr-projects.de`, then sign in with the bootstrap local admin account to enable and grant Admin to your Pocket ID user.
-5. **Connect servers:** Create Onboarding Keys in Komodo UI (`Settings → Onboarding`) and install Periphery on Medion, ThinkPad (and optionally Dell) following [`docs/komodo-migration-plan.md`](../../docs/komodo-migration-plan.md).
+5. **Connect servers:** Create Onboarding Keys in Komodo UI (`Settings → Onboarding`) and install Periphery on Medion and ThinkPad as a systemd service connecting outbound to `https://komodo.medion.lr-projects.de` (see [`docs/komodo.md`](../../docs/komodo.md)).
 
 ## Disaster recovery (if Medion / Komodo Core dies)
 

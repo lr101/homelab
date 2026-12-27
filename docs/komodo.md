@@ -2,8 +2,6 @@
 
 This homelab uses **Komodo Core v2** (on **Medion**) with **Komodo Periphery** agents (on **Medion** and **ThinkPad**) so AI coding agents inside **T3 Code** (on **Dell**) can inspect, deploy, and troubleshoot Docker Compose stacks with strict per-stack permission boundaries—while keeping Git PRs as the review gate and secrets out of Git and AI context.
 
-For the initial server rollout checklist and per-server migration prompts, see [Komodo Migration Plan](./komodo-migration-plan.md).
-
 ---
 
 ## 1. Architecture Overview
