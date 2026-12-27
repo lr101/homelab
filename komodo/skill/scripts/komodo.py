@@ -17,6 +17,7 @@ from typing import Any
 
 
 DEFAULT_ADDRESS = "https://komodo.medion.lr-projects.de"
+DEFAULT_SYNC = "homelab-sync"
 TIER0_NAMES = ("traefik", "pocket-id", "komodo", "wg-portal", "backup", "t3-code")
 
 
@@ -208,6 +209,24 @@ def cmd_run_procedure(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sync(args: argparse.Namespace) -> int:
+    sync_name = args.sync or os.environ.get("KOMODO_RESOURCE_SYNC") or DEFAULT_SYNC
+    try:
+        res = api_call("execute", "RunSync", {"sync": sync_name}, timeout=180)
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    except KomodoError as err:
+        if err.status in (401, 403) or "permission" in str(err).lower():
+            addr = (os.environ.get("KOMODO_ADDRESS") or DEFAULT_ADDRESS).rstrip("/")
+            print(
+                f"\nPermission denied to run ResourceSync `{sync_name}`.\n"
+                f"Ensure `homelab-sync` has been synced once manually after granting `Execute` on ResourceSync `{sync_name}` to `ai-operator` at {addr}.",
+                file=sys.stderr,
+            )
+            return 2
+        raise
+
+
 def _smart_stack_action(stack: str, action: str, proc_prefix: str, execute_endpoint: str) -> int:
     procs = _list_procedures_map()
     proc_name = f"{proc_prefix}-{stack}"
@@ -322,6 +341,10 @@ def main() -> int:
     p_run = sub.add_parser("run", help="Run a curated procedure")
     p_run.add_argument("procedure")
     p_run.set_defaults(func=cmd_run_procedure)
+
+    p_sync = sub.add_parser("sync", help="Run the Komodo Resource Sync from merged main (default: homelab-sync)")
+    p_sync.add_argument("sync", nargs="?", default="")
+    p_sync.set_defaults(func=cmd_sync)
 
     p_deploy = sub.add_parser("deploy", help="Deploy a stack (uses deploy-<stack> procedure when available)")
     p_deploy.add_argument("stack")
