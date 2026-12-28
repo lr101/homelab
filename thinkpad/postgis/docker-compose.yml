@@ -3,6 +3,23 @@ services:
     image: postgis/postgis:16-master
     restart: unless-stopped
     container_name: stick-it-db
+    shm_size: 192m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - jit=off
     labels:
     - com.centurylinklabs.watchtower.enable=true
     annotations:
@@ -17,6 +34,11 @@ services:
     - POSTGRES_USER=${PG_USER}
     networks:
     - postgis
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     deploy:
       resources:
         limits:
