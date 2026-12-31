@@ -118,12 +118,6 @@ dir = "thinkpad/iwi_bulletinboard"
 tier = "guarded"
 
 [[stack]]
-name = "thinkpad-kassensturz"
-server = "thinkpad"
-dir = "thinkpad/kassensturz"
-tier = "guarded"
-
-[[stack]]
 name = "thinkpad-monaserver"
 server = "thinkpad"
 dir = "thinkpad/monaserver"
