@@ -64,16 +64,15 @@ http:
           - main: "*.maxim.dell.lr-projects.de"
 
     # Public entry for Flip7 (voll-fies) via Ionos Traefik (https://flip7.lr-projects.de).
-    # Ionos already enforces Pocket ID SSO (oidc-auth) and CrowdSec, so Dell skips oidc-auth-apps
-    # (which would otherwise redirect internet visitors to the VPN-only *.apps.dell domain) and
-    # accepts this Host only from Ionos's WireGuard IP. Same-origin requests also have Origin
+    # Ionos enforces Pocket ID SSO (oidc-auth) and CrowdSec on the public hostname, while Dell
+    # itself is only reachable over the private LAN/VPN. Same-origin requests also have Origin
     # rewritten so Flip7's WebSocket CSRF check accepts https://flip7.lr-projects.de while still
     # rejecting cross-origin sites.
     flip7-public-origin:
       rule: "Host(`flip7.lr-projects.de`) && Header(`Origin`, `https://flip7.lr-projects.de`)"
       priority: 200
       entryPoints: [websecure]
-      middlewares: [flip7-from-ionos, flip7-rewrite-origin]
+      middlewares: [flip7-rewrite-origin]
       service: apps-own
       tls:
         certResolver: cloudflare
@@ -82,16 +81,12 @@ http:
       rule: "Host(`flip7.lr-projects.de`)"
       priority: 100
       entryPoints: [websecure]
-      middlewares: [flip7-from-ionos, flip7-rewrite-host]
+      middlewares: [flip7-rewrite-host]
       service: apps-own
       tls:
         certResolver: cloudflare
 
   middlewares:
-    flip7-from-ionos:
-      ipAllowList:
-        sourceRange:
-          - "10.217.236.1/32"
     flip7-rewrite-host:
       headers:
         customRequestHeaders:
