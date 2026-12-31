@@ -17,6 +17,17 @@ http:
         certResolver: cloudflare
       service: jobs-service
 
+    # flip7 (Voll fies)
+    flip7:
+      entryPoints:
+        - websecure
+      rule: "Host(`flip7.lr-projects.de`)"
+      tls:
+        certResolver: cloudflare
+      service: flip7-service
+      middlewares:
+        - oidc-auth
+
     stick-it-web:
       entryPoints: 
         - websecure
@@ -107,6 +118,12 @@ http:
         passHostHeader: false
       middlewares:
         - oidc-auth
+
+    flip7-service:
+      loadBalancer:
+        servers:
+          - url: "https://voll-fies.apps.dell.lr-projects.de"
+        passHostHeader: true
 
     stick-it-web-service:
       loadBalancer:
