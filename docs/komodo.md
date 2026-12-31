@@ -58,7 +58,7 @@ Komodo tags (`medion`, `prod`, etc.) are UI-only and do not enforce RBAC by them
 | :--- | :--- | :--- | :--- | :--- |
 | **`locked` (Tier 0)** | `ionos/*`, `*/traefik`, `medion/pocket-id`, `medion/komodo`, `shared/*`, `dell/t3-code*` | `None` *(omitted)* | None | Completely invisible. Always managed manually via SSH/Cockpit. |
 | **`prod`** | `medion-adguard`, `medion-immich`, `medion-jellyfin`, `medion-logging`, `medion-nextcloud`, `thinkpad-ha`, `thinkpad-postgis` | `Read` | `deploy-*` | Check status & deploy merged `main` PRs. **Cannot** read logs, restart, stop, destroy, inspect, exec, or edit compose/env. |
-| **`guarded`** | `medion-stick-it-homepage`, `thinkpad-glance`, `thinkpad-iwi-bulletinboard`, `thinkpad-kassensturz`, `thinkpad-monaserver`, `thinkpad-tempserver` | `Read` + `Logs` | `deploy-*`, `restart-*` | Check status, read logs, deploy merged `main` PRs, restart. **Cannot** stop, destroy, inspect, exec, or edit compose/env. |
+| **`guarded`** | `medion-stick-it-homepage`, `thinkpad-glance`, `thinkpad-iwi-bulletinboard`, `thinkpad-monaserver`, `thinkpad-tempserver` | `Read` + `Logs` | `deploy-*`, `restart-*` | Check status, read logs, deploy merged `main` PRs, restart. **Cannot** stop, destroy, inspect, exec, or edit compose/env. |
 | **`dev`** | `medion-hiring-scraper` *(+ future dev stacks)* | `Write` + `Logs`, `Inspect`, `Terminal` | *(direct stack access)* | Full iteration, deploy, restart, stop, logs, inspect (env values redacted by CLI), and terminal on that stack. |
 
 ### Why curated Procedures (`deploy-*` / `restart-*`) matter

@@ -137,20 +137,6 @@ path = "/srv/homelab"
 command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
 
 [[stack]]
-name = "thinkpad-kassensturz"
-tags = ["thinkpad", "guarded"]
-[stack.config]
-server = "thinkpad"
-project_name = "kassensturz"
-auto_pull = true
-files_on_host = true
-run_directory = "/srv/homelab/thinkpad/kassensturz"
-file_paths = ["docker-compose.yml"]
-[stack.config.pre_deploy]
-path = "/srv/homelab"
-command = "runuser -u \"$(stat -Lc %U /srv/homelab)\" -- git -C /srv/homelab pull --ff-only origin main"
-
-[[stack]]
 name = "thinkpad-monaserver"
 tags = ["thinkpad", "guarded"]
 [stack.config]
@@ -302,22 +288,6 @@ enabled = true
 executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-iwi-bulletinboard" }]
 
 [[procedure]]
-name = "deploy-thinkpad-kassensturz"
-tags = ["thinkpad", "guarded"]
-[[procedure.config.stage]]
-name = "Deploy"
-enabled = true
-executions = [{ execution.type = "DeployStack", execution.params.stack = "thinkpad-kassensturz" }]
-
-[[procedure]]
-name = "restart-thinkpad-kassensturz"
-tags = ["thinkpad", "guarded"]
-[[procedure.config.stage]]
-name = "Restart"
-enabled = true
-executions = [{ execution.type = "RestartStack", execution.params.stack = "thinkpad-kassensturz" }]
-
-[[procedure]]
 name = "deploy-thinkpad-monaserver"
 tags = ["thinkpad", "guarded"]
 [[procedure.config.stage]]
@@ -387,7 +357,6 @@ permissions = [
   { target.type = "Stack", target.id = "medion-stick-it-homepage", level = "Read", specific = ["Logs"] },
   { target.type = "Stack", target.id = "thinkpad-glance", level = "Read", specific = ["Logs"] },
   { target.type = "Stack", target.id = "thinkpad-iwi-bulletinboard", level = "Read", specific = ["Logs"] },
-  { target.type = "Stack", target.id = "thinkpad-kassensturz", level = "Read", specific = ["Logs"] },
   { target.type = "Stack", target.id = "thinkpad-monaserver", level = "Read", specific = ["Logs"] },
   { target.type = "Stack", target.id = "thinkpad-tempserver", level = "Read", specific = ["Logs"] },
   { target.type = "Procedure", target.id = "deploy-medion-stick-it-homepage", level = "Execute" },
@@ -396,8 +365,6 @@ permissions = [
   { target.type = "Procedure", target.id = "restart-thinkpad-glance", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-thinkpad-iwi-bulletinboard", level = "Execute" },
   { target.type = "Procedure", target.id = "restart-thinkpad-iwi-bulletinboard", level = "Execute" },
-  { target.type = "Procedure", target.id = "deploy-thinkpad-kassensturz", level = "Execute" },
-  { target.type = "Procedure", target.id = "restart-thinkpad-kassensturz", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-thinkpad-monaserver", level = "Execute" },
   { target.type = "Procedure", target.id = "restart-thinkpad-monaserver", level = "Execute" },
   { target.type = "Procedure", target.id = "deploy-thinkpad-tempserver", level = "Execute" },
