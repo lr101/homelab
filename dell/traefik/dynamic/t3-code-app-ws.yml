@@ -54,3 +54,30 @@ http:
       middlewares:
         - t3-forwarded-proto-https
       service: t3code-maxim-svc@docker
+
+    # T3 Code on the laptop, which runs only local models (~/local-ai there). Add it in code.dell under
+    # Settings → Environments. It has no browser UI of its own here, so other requests get a 404.
+    t3code-laptop-app:
+      rule: >-
+        Host(`laptop-ai.dell.lr-projects.de`) && (
+        Path(`/.well-known/t3/environment`) ||
+        Path(`/oauth/token`) ||
+        PathPrefix(`/api/assets/`) ||
+        PathPrefix(`/api/attachments/upload/`) ||
+        (PathPrefix(`/api/`) && Method(`OPTIONS`)) ||
+        ((PathPrefix(`/api/`) || Path(`/ws`)) && (HeaderRegexp(`Authorization`, `(?i)^(DPoP|Bearer) .+`) || QueryRegexp(`wsTicket`, `.+`))))
+      priority: 1000
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      middlewares:
+        - t3-forwarded-proto-https
+      service: t3code-laptop
+
+  services:
+    t3code-laptop:
+      loadBalancer:
+        servers:
+          # The laptop's WireGuard address.
+          - url: http://10.217.236.5:3773
