@@ -89,7 +89,7 @@ services:
           memory: 2G
 
   elasticsearch:
-    image: elasticsearch:9.5.5
+    image: elasticsearch:9.6.0
     container_name: nextcloud_elasticsearch
     networks:
     - backend-nextcloud
