@@ -8,7 +8,7 @@ RUN apt-get update && \
         build-essential ca-certificates git postgresql-client-17 python3 python3-venv tini && \
     rm -rf /var/lib/apt/lists/*
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /usr/local/bin/uv
 COPY server.mjs approval-page.mjs confine.py relay.mjs /opt/family-apps/
 
 EXPOSE 8080 9000
